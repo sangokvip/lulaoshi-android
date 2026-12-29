@@ -68,3 +68,11 @@
 - workflow 改为 push lulaoshi 分支触发、assemblePlaystoreDebug、上传 arm64+universal artifact，
   删除 keystore 解码与 sign-and-release job。
 - debug 签名每次 CI 不同、不可覆盖安装；正式分发前切固定 release keystore（secrets+离线备份）。
+- 多域名容灾已进 MVP（Adam 2026-12-30 03:38 补充需求）：域名组 go2/go6（国内快线）/go/
+  go.910.lol/go.mlu.cam 写在 AppConfig.LULAOSHI_SUB_HOSTS；AngConfigManager.updateConfigViaSub
+  单点改造——导入任意一条后，更新失败/超时（每域名 8 秒，代理+直连各一次）自动按序换其他
+  域名重试同一 /sub/<uuid> 路径，成功后把订阅链接域名改写为可用域名（下次优先）。非自有
+  域名订阅行为不变。已知边界：某域名返回非空但无法解析的内容（如劫持页）不会触发换域名，
+  列 v1.1 再处理；真机验证时可把订阅域名临时改成不可用域名测容灾。
+- 建仓审批卡 2026-12-30 04:09 再次超时未点，仓库未建、未推送、CI 未跑；需 Adam 重新授权
+  并点卡后继续，不要自行重试。

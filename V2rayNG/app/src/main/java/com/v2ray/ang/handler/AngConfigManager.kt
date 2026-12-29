@@ -501,38 +501,52 @@ object AngConfigManager {
                 )
             }
 
-            var configText = try {
-                val httpPort = SettingsManager.getHttpPort()
-                HttpUtil.getUrlContentWithUserAgent(
-                    UrlContentRequest(
-                        url = url,
-                        userAgent = userAgent,
-                        requestHeaders = requestHeaders,
-                        timeout = 15000,
-                        httpPort = httpPort,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    ),
-                    captureUsageInfo
-                )
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
-                ""
-            }
-            if (configText.isEmpty()) {
+            // Lulaoshi multi-domain failover: if the subscription host is one
+            // of ours, retry the same path on the other domains in order.
+            val candidateUrls = lulaoshiCandidateUrls(url)
+            val fetchTimeout = if (candidateUrls.size > 1) 8000 else 15000
+            var configText = ""
+            var usedUrl = url
+            for (candidate in candidateUrls) {
                 configText = try {
+                    val httpPort = SettingsManager.getHttpPort()
                     HttpUtil.getUrlContentWithUserAgent(
                         UrlContentRequest(
-                            url = url,
+                            url = candidate,
                             userAgent = userAgent,
-                            requestHeaders = requestHeaders
+                            requestHeaders = requestHeaders,
+                            timeout = fetchTimeout,
+                            httpPort = httpPort,
+                            proxyUsername = proxyUsername,
+                            proxyPassword = proxyPassword
                         ),
                         captureUsageInfo
                     )
                 } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
+                    LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
                     ""
                 }
+                if (configText.isEmpty()) {
+                    configText = try {
+                        HttpUtil.getUrlContentWithUserAgent(
+                            UrlContentRequest(
+                                url = candidate,
+                                userAgent = userAgent,
+                                requestHeaders = requestHeaders,
+                                timeout = fetchTimeout
+                            ),
+                            captureUsageInfo
+                        )
+                    } catch (e: Exception) {
+                        LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
+                        ""
+                    }
+                }
+                if (configText.isNotEmpty()) {
+                    usedUrl = candidate
+                    break
+                }
+                LogUtil.w(AppConfig.TAG, "Update subscription: host failed, trying next domain if any")
             }
             if (configText.isEmpty()) {
                 return SubscriptionUpdateResult(failureCount = 1)
@@ -540,6 +554,10 @@ object AngConfigManager {
 
             val count = parseConfigViaSub(configText, it.guid, false)
             if (count > 0) {
+                // Remember the domain that worked so it is tried first next time.
+                if (URI(usedUrl).host != URI(url).host) {
+                    it.subscription.url = usedUrl
+                }
                 it.subscription.lastUpdated = System.currentTimeMillis()
                 // Replaced on every successful update so the box disappears if the panel stops sending the headers.
                 it.subscription.usageInfo = usageInfo
@@ -556,6 +574,28 @@ object AngConfigManager {
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)
             return SubscriptionUpdateResult(failureCount = 1)
+        }
+    }
+
+    /**
+     * For a Lulaoshi subscription URL, returns the same URL on every known
+     * subscription domain: the current host first (it is the remembered
+     * working one), then the rest fastest-first. Other URLs return as-is.
+     */
+    private fun lulaoshiCandidateUrls(url: String): List<String> {
+        return try {
+            val uri = URI(url)
+            val host = uri.host?.lowercase() ?: return listOf(url)
+            if (host !in AppConfig.LULAOSHI_SUB_HOSTS) return listOf(url)
+            val path = uri.path ?: return listOf(url)
+            if (!path.startsWith("/sub/")) return listOf(url)
+            val orderedHosts = listOf(host) +
+                AppConfig.LULAOSHI_SUB_HOSTS.filter { it != host }
+            orderedHosts.map { h ->
+                URI(uri.scheme, uri.userInfo, h, uri.port, path, uri.query, uri.fragment).toString()
+            }
+        } catch (e: Exception) {
+            listOf(url)
         }
     }
 

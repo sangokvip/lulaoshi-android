@@ -134,6 +134,18 @@ object AppConfig {
     const val APP_PRIVACY_POLICY = "$GITHUB_RAW_URL/sangokvip/lulaoshi-android/lulaoshi/CR.md"
     const val APP_PROMOTION_URL = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="
     const val TG_CHANNEL_URL = "https://t.me/lulaoshicc"
+
+    // Lulaoshi subscription domains, fastest first. If a subscription URL uses
+    // one of these hosts, update retries the same /sub/<uuid> path on the
+    // others when the current host fails, and remembers the working host.
+    val LULAOSHI_SUB_HOSTS = listOf(
+        "go2.lulaoshi.cc",
+        "go6.lulaoshi.cc",
+        "go.lulaoshi.cc",
+        "go.910.lol",
+        "go.mlu.cam"
+    )
+
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"
     const val OBSERVATORY_LEAST_PING_INTERVAL = "3m"

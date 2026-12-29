@@ -112,6 +112,16 @@ fun AboutScreen(
                 title = stringResource(R.string.title_privacy_policy),
                 onClick = { Utils.openUri(context, AppConfig.APP_PRIVACY_POLICY) }
             )
+            SettingsMenuItem(
+                icon = painterResource(R.drawable.ic_telegram_24dp),
+                title = "露老师机器人 @Lusvpnbot_bot",
+                onClick = { Utils.openUri(context, "https://t.me/Lusvpnbot_bot") }
+            )
+            SettingsMenuItem(
+                icon = painterResource(R.drawable.ic_about_24dp),
+                title = "官网 lulaoshi.cc",
+                onClick = { Utils.openUri(context, "https://lulaoshi.cc") }
+            )
             VersionInfoBlock(
                 versionText = versionText,
                 appIdText = appIdText

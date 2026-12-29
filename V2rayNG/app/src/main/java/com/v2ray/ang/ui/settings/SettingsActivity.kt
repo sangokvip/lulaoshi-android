@@ -160,7 +160,7 @@ fun SettingsScreen(
     var groupAllDisplay by rememberMmkvBool(AppConfig.PREF_GROUP_ALL_DISPLAY, false)
     var language by remember {
         mutableStateOf(
-            MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE, "auto") ?: "auto"
+            MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE, "zh-rCN") ?: "zh-rCN"
         )
     }
     var uiModeNight by rememberMmkvString(AppConfig.PREF_UI_MODE_NIGHT, "0")

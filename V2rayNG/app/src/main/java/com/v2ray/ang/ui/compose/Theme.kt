@@ -28,13 +28,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private val LightColor = lightColorScheme(
-    primary = Color(0xFF000000), // Black
+    primary = Color(0xFFD94F8C), // Lulaoshi deep pink
     onPrimary = Color(0xFFFFFFFF), // White
-    primaryContainer = Color(0xFFE0E0E0), // Light Gray
+    primaryContainer = Color(0xFFFBDCE9), // Lulaoshi pale pink
     onPrimaryContainer = Color(0xFF000000), // Black
-    secondary = Color(0xFFf97910), // Orange
+    secondary = Color(0xFFE86FA4), // Lulaoshi pink
     onSecondary = Color(0xFFFFFFFF), // White
-    secondaryContainer = Color(0xFFFFE8D6), // Pale Orange
+    secondaryContainer = Color(0xFFFBDCE9), // Pale pink
     onSecondaryContainer = Color(0xFF2B1700), // Dark Brown
     tertiary = Color(0xFF009966), // Green
     onTertiary = Color(0xFFFFFFFF), // White
@@ -56,7 +56,7 @@ private val LightColor = lightColorScheme(
     inverseOnSurface = Color(0xFFF4EFF4), // Very Light Gray
     inversePrimary = Color(0xFFC0C0C0), // Silver Gray
     scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFF000000), // Black
+    surfaceTint = Color(0xFFD94F8C), // Lulaoshi deep pink
     surfaceContainerLowest = Color(0xFFFFFFFF), // White
     surfaceContainerLow = Color(0xFFF7F7F7), // Very Light Gray
     surfaceContainer = Color(0xFFF1F1F1), // Light Gray
@@ -65,11 +65,11 @@ private val LightColor = lightColorScheme(
 )
 
 private val DarkColor = darkColorScheme(
-    primary = Color(0xFFC0C0C0), // Silver Gray
+    primary = Color(0xFFF2A7C3), // Lulaoshi light pink
     onPrimary = Color(0xFF303030), // Dark Gray
     primaryContainer = Color(0xFF474747), // Gray
     onPrimaryContainer = Color(0xFFE0E0E0), // Light Gray
-    secondary = Color(0xFFf97910), // Orange
+    secondary = Color(0xFFE86FA4), // Lulaoshi pink
     onSecondary = Color(0xFF4E2600), // Dark Brown
     secondaryContainer = Color(0xFF6F3800), // Brown
     onSecondaryContainer = Color(0xFFFFE8D6), // Pale Orange

@@ -81,6 +81,11 @@ sleep 6
 dump_last
 tap_text "苹果" || true
 sleep 2
+adb shell input tap 1005 205 || true
+sleep 2
+dump_last
+tap_text "TCP" || true
+sleep 15
 shot 04-main-nodes
 dump_last
 adb logcat -d > screenshots/logcat.txt 2>/dev/null || true

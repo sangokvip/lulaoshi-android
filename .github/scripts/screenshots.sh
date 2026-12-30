@@ -59,8 +59,18 @@ PYEOF
 }
 has_text() { grep -q "$1" screenshots/last.xml; }
 dismiss_anr() {
+  # Launcher/app ANR dialogs can reappear; keep tapping Wait until
+  # the dialog is gone (emulator flakiness, seen 2026-12-30).
+  for _ in 1 2 3 4; do
+    dump_last
+    if has_text "isn't responding"; then
+      tap_text "Wait" || true
+      sleep 3
+    else
+      break
+    fi
+  done
   dump_last
-  if has_text "isn't responding"; then tap_text "Wait" || true; sleep 2; dump_last; fi
 }
 # v038 assertions: record PASS/FAIL lines, script exits non-zero on FAIL.
 assert_has() { # $1 label, $2 needle

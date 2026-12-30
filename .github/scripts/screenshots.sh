@@ -18,8 +18,8 @@ echo "APK: $APK"
 adb install -r "$APK" || exit 1
 adb shell dumpsys package cc.lulaoshi.app | grep -iE "versionName|versionCode" | head -3 > screenshots/package-info.txt || true
 cat screenshots/package-info.txt
-if ! grep -q "0.3.6" screenshots/package-info.txt; then
-  echo "APK is not v0.3.6, skipping v033 checks" | tee screenshots/skipped.txt
+if ! grep -q "0.3.7" screenshots/package-info.txt; then
+  echo "APK is not v0.3.7, skipping v033 checks" | tee screenshots/skipped.txt
   exit 0
 fi
 

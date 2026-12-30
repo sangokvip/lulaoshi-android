@@ -430,8 +430,13 @@ class MainViewModel(
 
     private fun resolveSelectedGroup(groups: List<GroupMapItem>): String {
         val current = uiState.value.selectedGroupId
+        // Prefer the persisted selection: it normally equals the current
+        // group, and an external writer (device-trial import landing the
+        // user on the trial group) updates it before RefreshGroups.
+        val cached = dataSource.getSelectedSubscriptionId()
         val resolved = when {
             groups.isEmpty() -> ""
+            cached.isNotBlank() && groups.any { it.id == cached } -> cached
             groups.any { it.id == current } -> current
             else -> groups.first().id
         }

@@ -129,7 +129,7 @@ PYEOF
   adb shell input tap 935 432 || true
   sleep 4
   dump_last
-  tap_text "确定" || tap_text "Allow" || tap_text "允许" || true
+  tap_text "OK" || tap_text "确定" || tap_text "Allow" || tap_text "允许" || true
   sleep 10
   shot 08-dns-connected
   dump_last

@@ -571,6 +571,7 @@
     <string name="clipboard_import_confirm">匯入</string>
     <string name="update_downloading">正在下載更新…</string>
     <string name="update_install_hint">如果系統詢問，請允許本應用安裝。</string>
+    <string name="action_tcping">TCPing 測速</string>
     <string name="brand_title">露老師粉絲專屬VPN</string>
     <string name="brand_slogan">露老師寵你</string>
     <string name="empty_no_servers_title">還沒有節點</string>

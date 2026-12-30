@@ -571,6 +571,7 @@
     <string name="clipboard_import_confirm">导入</string>
     <string name="update_downloading">正在下载更新…</string>
     <string name="update_install_hint">如果系统询问，请允许本应用安装。</string>
+    <string name="action_tcping">TCPing 测速</string>
     <string name="brand_title">露老师粉丝专属VPN</string>
     <string name="brand_slogan">露老师宠你</string>
     <string name="empty_no_servers_title">还没有节点</string>

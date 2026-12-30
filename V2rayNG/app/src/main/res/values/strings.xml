@@ -579,9 +579,9 @@
     <string name="brand_slogan">Lulaoshi loves you</string>
     <string name="empty_no_servers_title">No servers yet</string>
     <string name="empty_no_servers_hint">Tap + at the top right to import your subscription, then pick a server and connect.</string>
-    <string name="claim50g_button">🎁 Claim 50G free data</string>
+    <string name="claim50g_button">🎁 Claim %1$dG free data</string>
     <string name="trial_welcome_title">🎁 You got 1G free trial data</string>
-    <string name="trial_welcome_message">Your 1G trial subscription is already imported and a server is selected — just tap the switch to connect, then go to the Telegram bot to claim 50G more.</string>
+    <string name="trial_welcome_message">Your 1G trial subscription is already imported and a server is selected — just tap the switch to connect, then go to the Telegram bot to claim %1$dG more.</string>
     <string name="trial_welcome_ok">Got it</string>
     <string name="update_force_title">Please update LusVPN</string>
     <string name="update_force_message">This version is too old and can no longer be used. Please update to the latest version to keep going.</string>

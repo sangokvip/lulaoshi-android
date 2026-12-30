@@ -90,6 +90,9 @@ object AppConfig {
     const val PREF_AUTO_SORT_AFTER_TEST = "pref_auto_sort_after_test"
     const val PREF_CLIPBOARD_IMPORT_HASH = "pref_clipboard_import_hash"
     const val PREF_CLAIM50G_URL = "pref_claim50g_url"
+    // Last good server promo config JSON (claim amount/button copy),
+    // see handler/PromoConfigManager.kt.
+    const val PREF_PROMO_CONFIG_JSON = "pref_promo_config_json"
     const val PREF_DEVICE_TRIAL_IMPORTED = "pref_device_trial_imported"
     // Path (/sub/<id>) of this device's 1G trial subscription, remembered so
     // the trial group can be recognised after a domain failover rewrites

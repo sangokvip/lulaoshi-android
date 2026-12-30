@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
@@ -32,6 +33,7 @@ import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.DeviceTrialManager
 import com.v2ray.ang.handler.LulaoshiImportLogic
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.PromoConfigManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionInfoParser
@@ -178,6 +180,8 @@ class MainActivity : HelperBaseComponentActivity() {
         val now = System.currentTimeMillis()
         if (now - lastStartupCheckAt < STARTUP_CHECK_INTERVAL_MS) return
         lastStartupCheckAt = now
+        // Server-driven claim amount/copy for button + welcome dialog.
+        PromoConfigManager.refresh()
         startupScope.launch {
             try {
                 // The app always carries an internal "Default" subscription
@@ -333,6 +337,7 @@ class MainActivity : HelperBaseComponentActivity() {
     override fun ScreenContent() {
         BackHandler { moveTaskToBack(false) }
         val prompt = updatePrompt
+        val promo by PromoConfigManager.current.collectAsStateWithLifecycle()
         if (prompt != null && prompt.forceUpdate) {
             // Below minVersionCode: cannot be dismissed, must update.
             AlertDialog(
@@ -364,13 +369,22 @@ class MainActivity : HelperBaseComponentActivity() {
             AlertDialog(
                 onDismissRequest = { trialWelcomeClaimUrl = null },
                 title = { Text(stringResource(R.string.trial_welcome_title)) },
-                text = { Text(stringResource(R.string.trial_welcome_message)) },
+                text = {
+                    Text(
+                        stringResource(R.string.trial_welcome_message, promo.amountGB) +
+                            promo.promoLabel?.takeIf { it.length <= 12 }?.let { "（$it）" }.orEmpty()
+                    )
+                },
                 confirmButton = {
                     TextButton(onClick = {
                         trialWelcomeClaimUrl = null
                         Utils.openUri(this@MainActivity, claimUrl)
                     }) {
-                        Text(stringResource(R.string.claim50g_button))
+                        Text(
+                            promo.buttonText ?: stringResource(
+                                R.string.claim50g_button, promo.amountGB
+                            )
+                        )
                     }
                 },
                 dismissButton = {

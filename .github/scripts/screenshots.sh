@@ -163,8 +163,8 @@ elif [ "$MODE" = "v038" ]; then
   dismiss_anr
   shot 02-nodes-selected
   assert_lacks "no-empty-card-after-trial" "还没有节点"
-  assert_has "trial-group-visible" "露老师订阅"
-  assert_has "nodes-with-ms" "ms"
+  assert_has "trial-group-visible" "@Lusvpnbot_bot 宠你"
+  assert_has "trial-nodes-visible" "T226-"
 
   # 2) One-tap import of a second (public test) subscription: main
   #    screen must land on the new group with the first usable node
@@ -191,14 +191,13 @@ elif [ "$MODE" = "v038" ]; then
   adb shell input tap 540 2250   # 订阅 tab
   sleep 3
   dump_last
-  tap_delete_for_text "露老师订阅" || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
+  tap_delete_for_text "@Lusvpnbot_bot 宠你" || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
   sleep 3
   dump_last
-  # confirmRemove is off by default; handle a confirm dialog if shown.
-  tap_text "删除" || true
-  sleep 2
-  dump_last
-  if has_text "露老师订阅"; then
+  # confirmRemove is off by default; only confirm if the dialog is shown
+  # (tapping "删除" blindly would hit another row's delete icon).
+  if has_text "确定要删除此订阅组吗"; then tap_text "删除" || true; sleep 2; dump_last; fi
+  if has_text "@Lusvpnbot_bot 宠你"; then
     echo "FAIL trial-group-deleted" >> screenshots/v038-assert.txt
   else
     echo "PASS trial-group-deleted" >> screenshots/v038-assert.txt
@@ -223,9 +222,9 @@ elif [ "$MODE" = "v038" ]; then
   adb shell input keyevent 4; sleep 3
   dismiss_anr
   shot 05-restored-main
-  assert_has "trial-group-back" "露老师订阅"
+  assert_has "trial-group-back" "@Lusvpnbot_bot 宠你"
   assert_lacks "no-empty-card-after-restore" "还没有节点"
-  assert_has "nodes-after-restore" "ms"
+  assert_has "nodes-after-restore" "T226-"
   cat screenshots/v038-assert.txt
 else
   # ---- full ----

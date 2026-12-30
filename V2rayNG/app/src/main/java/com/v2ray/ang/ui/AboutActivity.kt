@@ -65,7 +65,6 @@ fun AboutScreen(
 
     val libVersion = CoreNativeManager.getLibVersion()
     val versionText = "v${BuildConfig.VERSION_NAME} ($libVersion)"
-    val appIdText = BuildConfig.APPLICATION_ID
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -122,14 +121,8 @@ fun AboutScreen(
                 title = "露老师机器人 @Lusvpnbot_bot",
                 onClick = { Utils.openUri(context, "https://t.me/Lusvpnbot_bot") }
             )
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_about_24dp),
-                title = "官网 lulaoshi.cc",
-                onClick = { Utils.openUri(context, "https://lulaoshi.cc") }
-            )
             VersionInfoBlock(
-                versionText = versionText,
-                appIdText = appIdText
+                versionText = versionText
             )
             NavigationBarsSpacer()
         }

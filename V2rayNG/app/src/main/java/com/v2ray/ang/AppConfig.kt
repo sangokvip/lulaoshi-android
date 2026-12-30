@@ -131,9 +131,8 @@ object AppConfig {
     const val APP_URL = "$GITHUB_URL/sangokvip/lulaoshi-android"
     const val APP_API_URL = "https://api.github.com/repos/sangokvip/lulaoshi-android/releases"
     const val APP_ISSUES_URL = "$APP_URL/issues"
-    const val APP_WIKI_MODE = "$APP_URL/wiki/Mode"
+    const val APP_WIKI_MODE = "$GITHUB_URL/2dust/v2rayNG/wiki/Mode"
     const val APP_PRIVACY_POLICY = "$GITHUB_RAW_URL/sangokvip/lulaoshi-android/lulaoshi/CR.md"
-    const val APP_PROMOTION_URL = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="
     const val TG_CHANNEL_URL = "https://t.me/lulaoshicc"
 
     // Lulaoshi subscription domains, fastest first. If a subscription URL uses

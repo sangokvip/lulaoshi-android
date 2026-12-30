@@ -8,7 +8,7 @@ on:
       run_id:
         description: 'Build APK run id to take the universal APK from'
         required: true
-        default: '52696131664'
+        default: '52698628721'
       mode:
         description: 'full | update | force'
         required: false
@@ -36,7 +36,7 @@ jobs:
       with:
         name: lulaoshi-universal
         path: apk
-        run-id: ${{ inputs.run_id || '52696131664' }}
+        run-id: ${{ inputs.run_id || '52698628721' }}
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Check launcher label

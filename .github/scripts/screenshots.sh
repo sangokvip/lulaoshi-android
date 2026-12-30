@@ -148,6 +148,82 @@ PYEOF
   echo "=== DNS check end ==="
 } || echo "DNS check block failed (see log)"
 
+
+# 1d) v0.3.2 regression checks: clipboard prompt, TCPing scroll-to-top,
+# duplicate subscription import must not create a second group.
+{
+  echo "=== v032 checks start ==="
+  # --- clipboard: write a node link, reopen app, prompt must appear ---
+  adb shell cmd clipboard help > screenshots/clipboard-help.txt 2>&1 || true
+  CLIP_LINK="vless://00000000-0000-4000-8000-000000000099@clip.example.invalid:443?encryption=none&security=tls&type=ws&host=clip.example.invalid&path=%2Fws#%E5%89%AA%E8%B4%B4%E6%9D%BF%E8%8A%82%E7%82%B9"
+  adb shell cmd clipboard set --user 0 -t text/plain "$CLIP_LINK" || \
+  adb shell cmd clipboard set -t text/plain "$CLIP_LINK" || true
+  adb shell am force-stop cc.lulaoshi.app || true
+  sleep 2
+  adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity || true
+  sleep 6
+  shot 09-clipboard-prompt
+  dump_last
+  grep -o "导入剪贴板内容" screenshots/last.xml > screenshots/v032-clipboard.txt || echo "PROMPT NOT FOUND" > screenshots/v032-clipboard.txt
+  tap_text "取消" || true
+  sleep 2
+
+  # --- duplicate subscription: same URL twice + trailing-slash variant ---
+  python3 - <<'PYEOF2'
+import base64, urllib.parse
+nodes=[]
+for i,name in enumerate(["订阅节点甲","订阅节点乙","订阅节点丙"]):
+    uuid=f"00000000-0000-4000-8000-00000000010{i+1}"
+    nodes.append(f"vless://{uuid}@sub{i+1}.example.invalid:443?encryption=none&security=tls&type=ws&host=sub{i+1}.example.invalid&path=%2Fws#{urllib.parse.quote(name)}")
+open('/tmp/sub-content.txt','w').write(base64.b64encode("\n".join(nodes).encode()).decode())
+PYEOF2
+  mkdir -p /tmp/subroot/sub
+  cp /tmp/sub-content.txt /tmp/subroot/sub/testuuid
+  (cd /tmp/subroot && python3 -m http.server 8765 >/tmp/sub-server.log 2>&1 & echo $! > /tmp/sub.pid)
+  sleep 2
+  for SUBURL in "http://10.0.2.2:8765/sub/testuuid" "http://10.0.2.2:8765/sub/testuuid" "http://10.0.2.2:8765/sub/testuuid/"; do
+    adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$SUBURL" -n cc.lulaoshi.app/com.v2ray.ang.ui.UrlSchemeActivity || true
+    sleep 8
+  done
+  adb shell am force-stop cc.lulaoshi.app || true
+  sleep 2
+  adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity || true
+  sleep 6
+  shot 10-sub-groups
+  dump_last
+  cp screenshots/last.xml screenshots/v032-groups.xml || true
+  grep -o "10.0.2.2" screenshots/last.xml | wc -l > screenshots/v032-group-count.txt || true
+  kill "$(cat /tmp/sub.pid)" || true
+
+  # --- TCPing scroll-to-top: many nodes, scroll to bottom, test, must return to top ---
+  python3 - <<'PYEOF3'
+import shlex, subprocess, urllib.parse
+nodes=[]
+for i in range(1,31):
+    uuid=f"00000000-0000-4000-8000-{i:012d}"
+    name=f"测速节点{i:02d}"
+    nodes.append(f"vless://{uuid}@ping{i}.example.invalid:443?encryption=none&security=tls&type=ws&host=ping{i}.example.invalid&path=%2Fws#{urllib.parse.quote(name)}")
+text="\n".join(nodes)
+cmd=("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "
+     + shlex.quote(text) + " -n cc.lulaoshi.app/com.v2ray.ang.ui.UrlSchemeActivity")
+print(subprocess.run(["adb","shell",cmd],capture_output=True,text=True).stdout)
+PYEOF3
+  sleep 8
+  adb shell am force-stop cc.lulaoshi.app || true
+  sleep 2
+  adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity || true
+  sleep 6
+  for i in 1 2 3 4 5 6; do adb shell input swipe 540 1800 540 700 250; sleep 1; done
+  shot 11-scrolled-bottom
+  dump_last
+  tap_text "TCP" || true
+  sleep 25
+  shot 12-after-tcping-top
+  dump_last
+  cp screenshots/last.xml screenshots/v032-after-tcping.xml || true
+  echo "=== v032 checks end ==="
+} || echo "v032 check block failed (see log)"
+
 # 2) Bottom tabs: Settings, then back, then Subscriptions, then back
 dump_last
 adb shell input tap 900 2250

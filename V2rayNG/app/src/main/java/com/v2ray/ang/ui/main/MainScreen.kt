@@ -305,6 +305,7 @@ fun MainScreen(
                             mainViewModel = mainViewModel,
                             selectedGuid = selectedGuid,
                             locateTarget = uiState.locateTarget,
+                            scrollToTop = uiState.scrollToTopGroupId == group.id,
                             doubleColumnDisplay = doubleColumnDisplay,
                             searchQuery = searchQuery,
                             lazyListStates = lazyListStates,

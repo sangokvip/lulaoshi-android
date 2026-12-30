@@ -86,6 +86,7 @@ fun GroupPagerPage(
     mainViewModel: MainViewModel,
     selectedGuid: String?,
     locateTarget: LocateTarget?,
+    scrollToTop: Boolean,
     doubleColumnDisplay: Boolean,
     searchQuery: String,
     lazyListStates: MutableMap<String, LazyListState>,
@@ -140,6 +141,7 @@ fun GroupPagerPage(
             rows = groupState.rows,
             selectedGuid = selectedGuid,
             locateTarget = locateTarget?.takeIf { it.groupId == groupId },
+            scrollToTop = scrollToTop,
             canReorder = canReorder,
             doubleColumnDisplay = doubleColumnDisplay,
             groupId = groupId,
@@ -147,6 +149,7 @@ fun GroupPagerPage(
             lazyGridStates = lazyGridStates,
             actions = actions,
             onLocateHandled = { mainViewModel.onAction(MainAction.LocateHandled) },
+            onScrollToTopHandled = { mainViewModel.onAction(MainAction.ScrollToTopHandled) },
             onMoveServer = { fromIndex, toIndex ->
                 mainViewModel.moveServer(groupId, fromIndex, toIndex)
             },
@@ -179,6 +182,7 @@ private fun ServerListPage(
     rows: List<ServerRowUiModel>,
     selectedGuid: String?,
     locateTarget: LocateTarget?,
+    scrollToTop: Boolean,
     canReorder: Boolean,
     doubleColumnDisplay: Boolean,
     groupId: String,
@@ -186,6 +190,7 @@ private fun ServerListPage(
     lazyGridStates: MutableMap<String, LazyGridState>,
     actions: ServerRowActions,
     onLocateHandled: () -> Unit,
+    onScrollToTopHandled: () -> Unit,
     onMoveServer: (Int, Int) -> Unit,
     contentPadding: PaddingValues
 ) {
@@ -204,6 +209,7 @@ private fun ServerListPage(
         } else null
 
         LocateTargetEffect(locateTarget, rows, gridState, onLocateHandled)
+        ScrollToTopEffect(scrollToTop, rows, gridState, onScrollToTopHandled)
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
@@ -248,6 +254,7 @@ private fun ServerListPage(
         } else null
 
         LocateTargetEffect(locateTarget, rows, listState, onLocateHandled)
+        ScrollToTopEffect(scrollToTop, rows, listState, onScrollToTopHandled)
 
         LazyColumn(
             state = listState,
@@ -313,6 +320,34 @@ private fun LocateTargetEffect(
         val index = rows.indexOfFirst { it.guid == target.serverGuid }
         if (index < 0) return@LaunchedEffect
         state.scrollToItem(index, -state.layoutInfo.viewportSize.height / 3)
+        onHandled()
+    }
+}
+
+@Composable
+private fun ScrollToTopEffect(
+    scrollToTop: Boolean,
+    rows: List<ServerRowUiModel>,
+    state: LazyListState,
+    onHandled: () -> Unit,
+) {
+    if (!scrollToTop) return
+    LaunchedEffect(rows) {
+        if (rows.isNotEmpty()) state.scrollToItem(0)
+        onHandled()
+    }
+}
+
+@Composable
+private fun ScrollToTopEffect(
+    scrollToTop: Boolean,
+    rows: List<ServerRowUiModel>,
+    state: LazyGridState,
+    onHandled: () -> Unit,
+) {
+    if (!scrollToTop) return
+    LaunchedEffect(rows) {
+        if (rows.isNotEmpty()) state.scrollToItem(0)
         onHandled()
     }
 }

@@ -214,7 +214,7 @@ class MainViewModel(
         mutableServerGroupState(request.groupId).update { current ->
             current.copy(
                 servers = applyTestDelayResults(current.servers, updates),
-                rows = sortRowsByPing(applyTestDelayResultsToRows(current.rows, updates)),
+                rows = applyTestDelayResultsToRows(current.rows, updates),
             )
         }
     }
@@ -293,6 +293,7 @@ class MainViewModel(
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
             MainAction.LocateHandled -> consumeLocateTarget()
+            MainAction.ScrollToTopHandled -> consumeScrollToTop()
             is MainAction.ShareQRCode -> {
                 val bitmap = dataSource.share2QRCode(action.guid)
                 _uiState.update { it.copy(shareQRCodeBitmap = bitmap) }
@@ -706,6 +707,7 @@ class MainViewModel(
                     sortByTestResultsInternal()
                     cacheMutex.withLock { groupDataCache.clear() }
                     setupGroupTab(forceRefresh = true)
+                    _uiState.update { it.copy(scrollToTopGroupId = uiState.value.selectedGroupId) }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
@@ -906,8 +908,13 @@ class MainViewModel(
     }
 
     private fun onTestsFinished(requestId: String) {
-        if (testRequests.completeBulk(requestId) == null) return
+        val request = testRequests.completeBulk(requestId) ?: return
         resetTestStatus()
+        // Sort once at the end and jump back to the fastest node on top.
+        mutableServerGroupState(request.groupId).update { current ->
+            current.copy(rows = sortRowsByPing(current.rows))
+        }
+        _uiState.update { it.copy(scrollToTopGroupId = request.groupId) }
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
@@ -933,6 +940,10 @@ class MainViewModel(
 
     private fun consumeLocateTarget() {
         _uiState.update { it.copy(locateTarget = null) }
+    }
+
+    private fun consumeScrollToTop() {
+        _uiState.update { it.copy(scrollToTopGroupId = null) }
     }
 
     // ---------- Running state ----------

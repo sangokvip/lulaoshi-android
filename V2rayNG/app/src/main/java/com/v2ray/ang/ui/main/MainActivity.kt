@@ -106,6 +106,13 @@ class MainActivity : HelperBaseComponentActivity() {
         checkClipboardForImport()
     }
 
+    // Android 10+ clipboard reads return empty until the window has focus,
+    // which can be after onResume; re-check when focus actually arrives.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) checkClipboardForImport()
+    }
+
     // Shadowrocket-style: copied server/subscription link prompts on open.
     // Same content is only prompted once (hash remembered either way).
     private fun checkClipboardForImport() {
@@ -114,7 +121,7 @@ class MainActivity : HelperBaseComponentActivity() {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || trimmed.length > 20000) return
         val linkPattern = Regex(
-            """(?im)^\s*(vmess|vless|trojan|ss|ssr|socks|socks5|wireguard|wg|hysteria2|hy2|tuic)://\S+"""
+            """(?im)(vmess|vless|trojan|ss|ssr|socks|socks5|wireguard|wg|hysteria2|hy2|tuic)://\S+"""
         )
         val isSubUrl = trimmed.lines().any { Utils.isValidSubUrl(it.trim()) }
         if (!linkPattern.containsMatchIn(trimmed) && !isSubUrl) return

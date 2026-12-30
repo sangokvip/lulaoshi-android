@@ -659,16 +659,43 @@ object AngConfigManager {
      * @param url The URL.
      * @return The number of subscriptions imported.
      */
-    private fun importUrlAsSubscription(url: String): Int {
-        val subscriptions = MmkvManager.decodeSubscriptions()
-        subscriptions.forEach {
-            if (it.subscription.url == url) {
-                return 0
+    // Identity of a subscription link: our backup domains serve the same
+    // /sub/<id> path, so the same subscription imported via another domain
+    // must update the existing group instead of creating a duplicate.
+    private fun subscriptionIdentity(url: String): String {
+        return try {
+            val uri = URI(Utils.fixIllegalUrl(url.trim()))
+            val host = uri.host?.lowercase().orEmpty()
+            val path = uri.path.orEmpty().trimEnd('/')
+            if (host in AppConfig.LULAOSHI_SUB_HOSTS && path.startsWith("/sub/")) {
+                "lulaoshi:$path"
+            } else {
+                url.trim().trimEnd('/')
             }
+        } catch (e: Exception) {
+            url.trim()
         }
+    }
+
+    private fun importUrlAsSubscription(url: String): Int {
+        val identity = subscriptionIdentity(url)
+        val existing = MmkvManager.decodeSubscriptions()
+            .firstOrNull { subscriptionIdentity(it.subscription.url) == identity }
         val uri = URI(Utils.fixIllegalUrl(url))
+        val host = uri.host?.lowercase().orEmpty()
+        val displayName = uri.fragment?.takeIf { it.isNotBlank() }
+            ?: if (host in AppConfig.LULAOSHI_SUB_HOSTS) "露老师订阅" else host.ifBlank { "露老师订阅" }
+        if (existing != null) {
+            val subItem = existing.subscription
+            subItem.url = url
+            if (subItem.remarks.isBlank() || subItem.remarks == "import sub") {
+                subItem.remarks = displayName
+            }
+            MmkvManager.encodeSubscription(existing.guid, subItem)
+            return 1
+        }
         val subItem = SubscriptionItem()
-        subItem.remarks = uri.fragment ?: "import sub"
+        subItem.remarks = displayName
         subItem.url = url
         MmkvManager.encodeSubscription("", subItem)
         return 1

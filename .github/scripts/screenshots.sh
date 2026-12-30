@@ -154,14 +154,53 @@ PYEOF
 {
   echo "=== v032 checks start ==="
   # --- clipboard: write a node link, reopen app, prompt must appear ---
-  adb shell cmd clipboard help > screenshots/clipboard-help.txt 2>&1 || true
   CLIP_LINK="vless://00000000-0000-4000-8000-000000000099@clip.example.invalid:443?encryption=none&security=tls&type=ws&host=clip.example.invalid&path=%2Fws#%E5%89%AA%E8%B4%B4%E6%9D%BF%E8%8A%82%E7%82%B9"
-  adb shell cmd clipboard set --user 0 -t text/plain "$CLIP_LINK" || \
-  adb shell cmd clipboard set -t text/plain "$CLIP_LINK" || true
+  # cmd clipboard is not implemented on this emulator image; build a tiny
+  # helper activity that writes the clipboard from an intent extra.
+  mkdir -p /tmp/cliphelper/src/com/example/clip /tmp/cliphelper/classes
+  cat > /tmp/cliphelper/src/com/example/clip/Main.java <<'JAVA'
+package com.example.clip;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Bundle;
+public class Main extends Activity {
+  protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    String text = getIntent().getStringExtra("text");
+    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+    cm.setPrimaryClip(ClipData.newPlainText("clip", text));
+    finish();
+  }
+}
+JAVA
+  cat > /tmp/cliphelper/AndroidManifest.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.clip">
+  <application android:label="clip">
+    <activity android:name=".Main" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/></intent-filter>
+    </activity>
+  </application>
+</manifest>
+XML
+  BT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)
+  AJAR=$(ls $ANDROID_HOME/platforms/*/android.jar | tail -1)
+  javac -cp "$AJAR" -d /tmp/cliphelper/classes /tmp/cliphelper/src/com/example/clip/Main.java
+  "$BT/d8" --lib "$AJAR" --output /tmp/cliphelper /tmp/cliphelper/classes/com/example/clip/Main.class
+  "$BT/aapt2" link -o /tmp/cliphelper/clip-unsigned.apk -I "$AJAR" --manifest /tmp/cliphelper/AndroidManifest.xml --min-sdk-version 24 --target-sdk-version 35
+  (cd /tmp/cliphelper && zip -q clip-unsigned.apk classes.dex)
+  keytool -genkeypair -keystore /tmp/cliphelper/debug.keystore -storepass android -keypass android -alias debug -keyalg RSA -keysize 2048 -validity 365 -dname "CN=debug" >/dev/null 2>&1
+  "$BT/zipalign" -f 4 /tmp/cliphelper/clip-unsigned.apk /tmp/cliphelper/clip-aligned.apk
+  "$BT/apksigner" sign --ks /tmp/cliphelper/debug.keystore --ks-pass pass:android --key-pass pass:android --out /tmp/cliphelper/clip.apk /tmp/cliphelper/clip-aligned.apk
+  adb install -r /tmp/cliphelper/clip.apk
+  adb shell am start -n com.example.clip/.Main --es text "$CLIP_LINK"
+  sleep 2
   adb shell am force-stop cc.lulaoshi.app || true
   sleep 2
   adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity || true
   sleep 6
+  dump_last; tap_text "Wait" || true; sleep 1
   shot 09-clipboard-prompt
   dump_last
   grep -o "导入剪贴板内容" screenshots/last.xml > screenshots/v032-clipboard.txt || echo "PROMPT NOT FOUND" > screenshots/v032-clipboard.txt
@@ -189,6 +228,7 @@ PYEOF2
   sleep 2
   adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity || true
   sleep 6
+  dump_last; tap_text "Wait" || true; sleep 1
   shot 10-sub-groups
   dump_last
   cp screenshots/last.xml screenshots/v032-groups.xml || true
@@ -218,6 +258,7 @@ PYEOF3
   dump_last
   tap_text "TCP" || true
   sleep 25
+  dump_last; tap_text "Wait" || true; sleep 1
   shot 12-after-tcping-top
   dump_last
   cp screenshots/last.xml screenshots/v032-after-tcping.xml || true

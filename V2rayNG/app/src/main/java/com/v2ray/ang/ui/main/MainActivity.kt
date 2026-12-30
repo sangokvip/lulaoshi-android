@@ -21,6 +21,7 @@ import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.dto.CheckUpdateResult
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.PermissionType
@@ -28,10 +29,13 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.DeviceTrialManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionInfoParser
+import com.v2ray.ang.handler.UpdateCheckerManager
+import com.v2ray.ang.handler.UpdateInstaller
 import com.v2ray.ang.ui.AboutActivity
 import com.v2ray.ang.ui.backup.BackupActivity
 import com.v2ray.ang.ui.base.HelperBaseComponentActivity
@@ -101,9 +105,102 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private var clipboardPromptText by mutableStateOf<String?>(null)
 
+    // Startup prompts (v0.3.3): 1G trial welcome + update/forced-update.
+    // Rendered one at a time, forced update first.
+    private var trialWelcomeClaimUrl by mutableStateOf<String?>(null)
+    private var updatePrompt by mutableStateOf<CheckUpdateResult?>(null)
+    private var updateDownloading by mutableStateOf(false)
+
+    companion object {
+        // Process-wide throttle so returning to the app refreshes the
+        // device registry / update state without spamming on every resume.
+        private var lastStartupCheckAt = 0L
+        private const val STARTUP_CHECK_INTERVAL_MS = 15 * 60 * 1000L
+    }
+
     override fun onResume() {
         super.onResume()
         checkClipboardForImport()
+        runStartupChecks()
+    }
+
+    /**
+     * Every app open (throttled in-process): refresh the device-trial
+     * registry and check for updates. First open with no subscription
+     * auto-imports the 1G trial; users who already have a subscription
+     * only get the silent registry refresh, never a forced trial group.
+     * All failures are silent.
+     */
+    private fun runStartupChecks() {
+        val now = System.currentTimeMillis()
+        if (now - lastStartupCheckAt < STARTUP_CHECK_INTERVAL_MS) return
+        lastStartupCheckAt = now
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val hadSubscription = MmkvManager.decodeSubscriptions().isNotEmpty()
+                val trialImported = MmkvManager.decodeSettingsBool(
+                    AppConfig.PREF_DEVICE_TRIAL_IMPORTED, false
+                )
+                val trial = DeviceTrialManager.register(this@MainActivity)
+                if (trial != null && !hadSubscription && !trialImported) {
+                    val subUrl = trial.subscriptionUrl
+                    if (!subUrl.isNullOrBlank()) {
+                        val (_, countSub) =
+                            AngConfigManager.importBatchConfig(subUrl, "", false)
+                        if (countSub > 0) {
+                            MmkvManager.encodeSettings(
+                                AppConfig.PREF_DEVICE_TRIAL_IMPORTED, true
+                            )
+                            withContext(Dispatchers.Main) {
+                                mainViewModel.onAction(MainAction.RefreshGroups)
+                                trialWelcomeClaimUrl =
+                                    trial.claim50gUrl
+                                        ?: DeviceTrialManager.CLAIM50G_DEFAULT_URL
+                            }
+                        }
+                    } else if (!trial.message.isNullOrBlank()) {
+                        // Rate limited / already spent with no subscription
+                        // to show: tell the (empty-state) user why, once
+                        // per launch, instead of leaving a silent dead end.
+                        withContext(Dispatchers.Main) { toast(trial.message, true) }
+                    }
+                }
+            } catch (e: Exception) {
+                LogUtil.w(AppConfig.TAG, "device trial startup check failed: ${e.message}")
+            }
+            try {
+                val result = UpdateCheckerManager.checkForUpdate()
+                if (result.hasUpdate) {
+                    val dismissed = MmkvManager.decodeSettingsInt(
+                        AppConfig.PREF_UPDATE_DISMISSED_CODE, 0
+                    )
+                    if (result.forceUpdate || result.latestCode != dismissed) {
+                        withContext(Dispatchers.Main) { updatePrompt = result }
+                    }
+                }
+            } catch (e: Exception) {
+                LogUtil.w(AppConfig.TAG, "startup update check failed: ${e.message}")
+            }
+        }
+    }
+
+    private fun dismissUpdatePrompt() {
+        updatePrompt?.latestCode?.takeIf { it > 0 }?.let {
+            MmkvManager.encodeSettings(AppConfig.PREF_UPDATE_DISMISSED_CODE, it)
+        }
+        updatePrompt = null
+    }
+
+    private fun downloadUpdate(url: String) {
+        if (updateDownloading) return
+        updateDownloading = true
+        lifecycleScope.launch {
+            try {
+                UpdateInstaller.downloadAndInstall(this@MainActivity, url)
+            } finally {
+                updateDownloading = false
+            }
+        }
     }
 
     // Android 10+ clipboard reads return empty until the window has focus,
@@ -150,7 +247,87 @@ class MainActivity : HelperBaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         BackHandler { moveTaskToBack(false) }
-        if (clipboardPromptText != null) {
+        val prompt = updatePrompt
+        if (prompt != null && prompt.forceUpdate) {
+            // Below minVersionCode: cannot be dismissed, must update.
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text(stringResource(R.string.update_force_title)) },
+                text = {
+                    Text(
+                        stringResource(R.string.update_force_message) +
+                            prompt.releaseNotes.orEmpty().takeIf { it.isNotBlank() }
+                                ?.let { "\n\n$it" }.orEmpty()
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { prompt.downloadUrl?.let { downloadUpdate(it) } },
+                        enabled = !updateDownloading
+                    ) {
+                        Text(
+                            stringResource(
+                                if (updateDownloading) R.string.update_downloading
+                                else R.string.update_now
+                            )
+                        )
+                    }
+                }
+            )
+        } else if (trialWelcomeClaimUrl != null) {
+            val claimUrl = trialWelcomeClaimUrl!!
+            AlertDialog(
+                onDismissRequest = { trialWelcomeClaimUrl = null },
+                title = { Text(stringResource(R.string.trial_welcome_title)) },
+                text = { Text(stringResource(R.string.trial_welcome_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        trialWelcomeClaimUrl = null
+                        Utils.openUri(this@MainActivity, claimUrl)
+                    }) {
+                        Text(stringResource(R.string.claim50g_button))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { trialWelcomeClaimUrl = null }) {
+                        Text(stringResource(R.string.trial_welcome_ok))
+                    }
+                }
+            )
+        } else if (prompt != null) {
+            AlertDialog(
+                onDismissRequest = { dismissUpdatePrompt() },
+                title = {
+                    Text(
+                        stringResource(
+                            R.string.update_new_version_found, prompt.latestVersion ?: ""
+                        )
+                    )
+                },
+                text = { Text(prompt.releaseNotes.orEmpty()) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            dismissUpdatePrompt()
+                            prompt.downloadUrl?.let { downloadUpdate(it) }
+                        },
+                        enabled = !updateDownloading
+                    ) {
+                        Text(
+                            stringResource(
+                                if (updateDownloading) R.string.update_downloading
+                                else R.string.update_now
+                            )
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { dismissUpdatePrompt() }) {
+                        Text(stringResource(R.string.update_later))
+                    }
+                }
+            )
+        } else if (clipboardPromptText != null) {
             AlertDialog(
                 onDismissRequest = { dismissClipboardPrompt(false) },
                 title = { Text(stringResource(R.string.clipboard_import_title)) },

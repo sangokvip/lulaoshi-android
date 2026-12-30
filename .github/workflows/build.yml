@@ -5,9 +5,11 @@ on:
   push:
     branches:
       - lulaoshi
+    paths-ignore:
+      - '.github/workflows/screenshots.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -122,3 +124,22 @@ jobs:
       with:
         name: lulaoshi-universal
         path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/debug/*universal*.apk
+
+    # Artifact download needs auth; also commit the APKs to a preview
+    # branch so they can be fetched with plain git (same pattern as the
+    # screenshots workflow). APKs are public downloads anyway.
+    - name: Commit APKs to preview branch
+      if: ${{ success() }}
+      run: |
+        mkdir -p /tmp/apk-preview
+        cp ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/debug/*arm64-v8a*.apk /tmp/apk-preview/
+        cp ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/debug/*universal*.apk /tmp/apk-preview/
+        cd /tmp/apk-preview
+        sha256sum *.apk > SHA256SUMS.txt
+        echo "build run ${{ github.run_id }} commit ${{ github.sha }}" > BUILD-INFO.txt
+        git init -q -b apk-preview
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A
+        git commit -qm "APKs from run ${{ github.run_id }}"
+        git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git apk-preview

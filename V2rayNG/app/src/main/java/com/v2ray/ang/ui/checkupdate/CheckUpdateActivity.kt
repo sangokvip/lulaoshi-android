@@ -1,10 +1,6 @@
 package com.v2ray.ang.ui.checkupdate
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.CoreNativeManager
+import com.v2ray.ang.handler.UpdateInstaller
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.NavigationBarsSpacer
@@ -39,13 +36,7 @@ import com.v2ray.ang.ui.compose.SettingsMenuItem
 import com.v2ray.ang.ui.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.compose.VersionInfoBlock
 import com.v2ray.ang.ui.compose.verticalScrollbar
-import com.v2ray.ang.util.Utils
-import androidx.core.content.FileProvider
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.net.URL
 
 class CheckUpdateActivity : BaseComponentActivity() {
 
@@ -83,35 +74,7 @@ fun CheckUpdateScreen(
         downloading = true
         scope.launch {
             try {
-                val apk = withContext(Dispatchers.IO) {
-                    val file = File(context.cacheDir, "lulaoshi-update.apk")
-                    URL(url).openStream().use { input ->
-                        file.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    file
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                    !context.packageManager.canRequestPackageInstalls()
-                ) {
-                    context.startActivity(
-                        Intent(
-                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:" + context.packageName)
-                        )
-                    )
-                }
-                val uri = FileProvider.getUriForFile(
-                    context, context.packageName + ".cache", apk
-                )
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                )
-            } catch (e: Exception) {
-                Utils.openUri(context, url)
+                UpdateInstaller.downloadAndInstall(context, url)
             } finally {
                 downloading = false
             }
@@ -156,12 +119,23 @@ fun CheckUpdateScreen(
     if (showUpdateDialog && updateResult != null) {
         val result = updateResult!!
         AlertDialog(
-            onDismissRequest = { viewModel.dismissUpdateDialog() },
-            title = { Text(stringResource(R.string.update_new_version_found, result.latestVersion ?: "")) },
+            onDismissRequest = { if (!result.forceUpdate) viewModel.dismissUpdateDialog() },
+            title = {
+                Text(
+                    if (result.forceUpdate) stringResource(R.string.update_force_title)
+                    else stringResource(R.string.update_new_version_found, result.latestVersion ?: "")
+                )
+            },
             text = {
                 val scrollState = rememberScrollState()
                 Text(
-                    text = result.releaseNotes.orEmpty(),
+                    text = if (result.forceUpdate) {
+                        stringResource(R.string.update_force_message) +
+                            result.releaseNotes.orEmpty().takeIf { it.isNotBlank() }
+                                ?.let { "\n\n$it" }.orEmpty()
+                    } else {
+                        result.releaseNotes.orEmpty()
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(scrollState)
@@ -171,7 +145,7 @@ fun CheckUpdateScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.dismissUpdateDialog()
+                        if (!result.forceUpdate) viewModel.dismissUpdateDialog()
                         result.downloadUrl?.let { downloadAndInstall(it) }
                     },
                     enabled = !downloading
@@ -183,9 +157,13 @@ fun CheckUpdateScreen(
                     )
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissUpdateDialog() }) {
-                    Text(stringResource(R.string.action_cancel))
+            dismissButton = if (result.forceUpdate) {
+                null
+            } else {
+                {
+                    TextButton(onClick = { viewModel.dismissUpdateDialog() }) {
+                        Text(stringResource(R.string.update_later))
+                    }
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface

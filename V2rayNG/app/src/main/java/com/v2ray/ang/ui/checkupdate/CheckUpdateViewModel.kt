@@ -48,6 +48,10 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
     }
 
     fun dismissUpdateDialog() {
+        // "Later" on this version: don't re-pop it at startup.
+        _updateResult.value?.latestCode?.takeIf { it > 0 }?.let {
+            MmkvManager.encodeSettings(AppConfig.PREF_UPDATE_DISMISSED_CODE, it)
+        }
         _showUpdateDialog.value = false
     }
 }

@@ -9,6 +9,10 @@ on:
         description: 'Build APK run id to take the universal APK from'
         required: true
         default: '52688191755'
+      mode:
+        description: 'full | update | force'
+        required: false
+        default: 'full'
   push:
     branches:
       - lulaoshi
@@ -57,7 +61,7 @@ jobs:
         profile: pixel_6
         disable-animations: true
         emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-        script: bash .github/scripts/screenshots.sh
+        script: MODE=${{ inputs.mode || 'full' }} bash .github/scripts/screenshots.sh
 
     - name: Upload screenshots
       uses: actions/upload-artifact@v7

@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,6 +52,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,7 @@ import sh.calvin.reorderable.ReorderableCollectionItemScope
 @Composable
 fun AppTopBar(
     title: String,
+    subtitle: String? = null,
     onBackClick: () -> Unit,
     isLoading: Boolean = false,
     isSearchActive: Boolean = false,
@@ -84,8 +87,21 @@ fun AppTopBar(
                         onQueryChange = onSearchQueryChange,
                         placeholder = searchPlaceholder
                     )
+                } else if (subtitle != null) {
+                    Column {
+                        Text(text = title, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                        Text(
+                            text = subtitle,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = brandInk,
+                            modifier = Modifier
+                                .background(brandYellow)
+                                .padding(horizontal = 4.dp)
+                        )
+                    }
                 } else {
-                    Text(text = title)
+                    Text(text = title, fontWeight = FontWeight.Bold)
                 }
             },
             navigationIcon = {
@@ -102,7 +118,7 @@ fun AppTopBar(
             },
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.background,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurface

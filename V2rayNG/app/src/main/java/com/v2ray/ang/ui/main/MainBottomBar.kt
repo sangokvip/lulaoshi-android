@@ -61,7 +61,7 @@ fun MainBottomBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.background)
                 .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
                 .windowInsetsPadding(WindowInsets.navigationBars)
         ) {
@@ -77,6 +77,7 @@ fun MainBottomBar(
                 Text(
                     text = displayText,
                     style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     modifier = Modifier.semantics {
                         contentDescription = displayText
                     }
@@ -98,7 +99,8 @@ fun MainBottomBar(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = 24.dp)
-                .offset(y = (-28).dp)
+                .offset(y = (-32).dp)
+                .size(64.dp)
                 .navigationBarsPadding(),
             containerColor = if (isRunning) colorFabActive
             else if (isDarkTheme) colorFabInactiveDark
@@ -112,7 +114,7 @@ fun MainBottomBar(
                 ),
                 tint = Color.White,
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(30.dp)
                     .graphicsLayer { rotationZ = rotationAnim.value }
             )
         }

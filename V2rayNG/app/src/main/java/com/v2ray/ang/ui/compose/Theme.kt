@@ -27,89 +27,102 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+// Lulaoshi brand palette, matched to lulaoshi.cc / go.lulaoshi.cc teak style:
+// cream graph-paper background, deep ink text, brand pink, highlight yellow.
+val brandCream = Color(0xFFFBF6EF)
+val brandInk = Color(0xFF2B0E16)
+val brandPink = Color(0xFFE86FA4)
+val brandDeepPink = Color(0xFFD94F8C)
+val brandPalePink = Color(0xFFFBE3EE)
+val brandYellow = Color(0xFFF6DE6B)
+val brandGrid = Color(0xFFEFE3D8)
+val brandBorder = Color(0xFFE3D9CE)
+val brandMuted = Color(0xFF9A8A90)
+
 private val LightColor = lightColorScheme(
-    primary = Color(0xFFD94F8C), // Lulaoshi deep pink
-    onPrimary = Color(0xFFFFFFFF), // White
-    primaryContainer = Color(0xFFFBDCE9), // Lulaoshi pale pink
-    onPrimaryContainer = Color(0xFF000000), // Black
-    secondary = Color(0xFFE86FA4), // Lulaoshi pink
-    onSecondary = Color(0xFFFFFFFF), // White
-    secondaryContainer = Color(0xFFFBDCE9), // Pale pink
-    onSecondaryContainer = Color(0xFF2B1700), // Dark Brown
-    tertiary = Color(0xFF009966), // Green
-    onTertiary = Color(0xFFFFFFFF), // White
-    tertiaryContainer = Color(0xFFA0F2D0), // Light Green
-    onTertiaryContainer = Color(0xFF00201A), // Dark Teal
-    error = Color(0xFFBA1A1A), // Red
-    errorContainer = Color(0xFFFFDAD6), // Light Red
-    onError = Color(0xFFFFFFFF), // White
-    onErrorContainer = Color(0xFF410002), // Dark Red
-    background = Color(0xFFFFFFFF), // White
-    onBackground = Color(0xFF1C1B1F), // Near Black
-    surface = Color(0xFFFFFFFF), // White
-    onSurface = Color(0xFF1C1B1F), // Near Black
-    surfaceVariant = Color(0xFFE7E0EC), // Light Purple Gray
-    onSurfaceVariant = Color(0xFF49454F), // Dark Gray
-    outline = Color(0xFF79747E), // Medium Gray
-    outlineVariant = Color(0xFFCAC4D0), // Light Gray
-    inverseSurface = Color(0xFF313033), // Dark Gray
-    inverseOnSurface = Color(0xFFF4EFF4), // Very Light Gray
-    inversePrimary = Color(0xFFC0C0C0), // Silver Gray
-    scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFFD94F8C), // Lulaoshi deep pink
-    surfaceContainerLowest = Color(0xFFFFFFFF), // White
-    surfaceContainerLow = Color(0xFFF7F7F7), // Very Light Gray
-    surfaceContainer = Color(0xFFF1F1F1), // Light Gray
-    surfaceContainerHigh = Color(0xFFEBEBEB), // Light Gray
-    surfaceContainerHighest = Color(0xFFE5E5E5), // Light Gray
+    primary = brandDeepPink,
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = brandPalePink,
+    onPrimaryContainer = brandInk,
+    secondary = brandPink,
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = brandPalePink,
+    onSecondaryContainer = brandInk,
+    tertiary = Color(0xFFF2B705),
+    onTertiary = brandInk,
+    tertiaryContainer = brandYellow,
+    onTertiaryContainer = brandInk,
+    error = Color(0xFFE5483F),
+    errorContainer = Color(0xFFFDECEA),
+    onError = Color(0xFFFFFFFF),
+    onErrorContainer = Color(0xFF8F1D14),
+    background = brandCream,
+    onBackground = brandInk,
+    surface = Color(0xFFFFFFFF),
+    onSurface = brandInk,
+    surfaceVariant = brandPalePink,
+    onSurfaceVariant = Color(0xFF7A5A68),
+    outline = brandInk,
+    outlineVariant = brandBorder,
+    inverseSurface = brandInk,
+    inverseOnSurface = brandCream,
+    inversePrimary = brandPink,
+    scrim = Color(0xFF000000),
+    surfaceTint = brandPink,
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFF4F9),
+    surfaceContainer = brandCream,
+    surfaceContainerHigh = brandGrid,
+    surfaceContainerHighest = brandPalePink,
 )
 
 private val DarkColor = darkColorScheme(
-    primary = Color(0xFFF2A7C3), // Lulaoshi light pink
-    onPrimary = Color(0xFF303030), // Dark Gray
-    primaryContainer = Color(0xFF474747), // Gray
-    onPrimaryContainer = Color(0xFFE0E0E0), // Light Gray
-    secondary = Color(0xFFE86FA4), // Lulaoshi pink
-    onSecondary = Color(0xFF4E2600), // Dark Brown
-    secondaryContainer = Color(0xFF6F3800), // Brown
-    onSecondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    tertiary = Color(0xFF83D6B5), // Mint Green
-    onTertiary = Color(0xFF00382E), // Dark Teal
-    tertiaryContainer = Color(0xFF005143), // Teal
-    onTertiaryContainer = Color(0xFFA0F2D0), // Light Green
-    error = Color(0xFFFFB4AB), // Light Red
-    errorContainer = Color(0xFF93000A), // Dark Red
-    onError = Color(0xFF690005), // Deep Red
-    onErrorContainer = Color(0xFFFFDAD6), // Light Red
-    background = Color(0xFF1C1B1F), // Near Black
-    onBackground = Color(0xFFE6E1E5), // Light Gray
-    surface = Color(0xFF1C1B1F), // Near Black
-    onSurface = Color(0xFFE6E1E5), // Light Gray
-    surfaceVariant = Color(0xFF49454F), // Dark Gray
-    onSurfaceVariant = Color(0xFFCAC4D0), // Light Gray
-    outline = Color(0xFF938F99), // Grayish Purple
-    outlineVariant = Color(0xFF49454F), // Dark Gray
-    inverseSurface = Color(0xFFE6E1E5), // Light Gray
-    inverseOnSurface = Color(0xFF1C1B1F), // Near Black
-    inversePrimary = Color(0xFF000000), // Black
-    scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFFC0C0C0), // Silver Gray
-    surfaceContainerLowest = Color(0xFF0F0F12), // Near Black
-    surfaceContainerLow = Color(0xFF1A191D), // Dark Gray
-    surfaceContainer = Color(0xFF1E1D21), // Dark Gray
-    surfaceContainerHigh = Color(0xFF282729), // Dark Gray
-    surfaceContainerHighest = Color(0xFF333234), // Dark Gray
+    primary = brandPink,
+    onPrimary = brandInk,
+    primaryContainer = Color(0xFF5C243C),
+    onPrimaryContainer = brandPalePink,
+    secondary = Color(0xFFF2A7C3),
+    onSecondary = brandInk,
+    secondaryContainer = Color(0xFF4A2736),
+    onSecondaryContainer = brandPalePink,
+    tertiary = brandYellow,
+    onTertiary = brandInk,
+    tertiaryContainer = Color(0xFF6B5A14),
+    onTertiaryContainer = brandYellow,
+    error = Color(0xFFFFB4AB),
+    errorContainer = Color(0xFF93000A),
+    onError = Color(0xFF690005),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = brandInk,
+    onBackground = brandCream,
+    surface = Color(0xFF3A1622),
+    onSurface = brandCream,
+    surfaceVariant = Color(0xFF4A2736),
+    onSurfaceVariant = Color(0xFFF9CFE0),
+    outline = Color(0xFFF9CFE0),
+    outlineVariant = Color(0xFF5C243C),
+    inverseSurface = brandCream,
+    inverseOnSurface = brandInk,
+    inversePrimary = brandDeepPink,
+    scrim = Color(0xFF000000),
+    surfaceTint = brandPink,
+    surfaceContainerLowest = Color(0xFF1E0810),
+    surfaceContainerLow = Color(0xFF33121E),
+    surfaceContainer = Color(0xFF3A1622),
+    surfaceContainerHigh = Color(0xFF46202E),
+    surfaceContainerHighest = Color(0xFF52283A),
 )
 
-// Semantic Colors
-val colorPing = Color(0xFF009966) // Green
-val colorPingRed = Color(0xFFFF0099) // Pink Red
-val colorConfigType = Color(0xFFf97910) // Orange
-val colorFabActive = Color(0xFFf97910) // Orange
-val colorFabInactiveLight = Color(0xFF9C9C9C) // Gray
-val colorFabInactiveDark = Color(0xFF646464) // Dark Gray
-val dividerColorLight = Color(0xFFE0E0E0) // Light Gray
-val dividerColorDark = Color(0xFF424242) // Dark Gray
+// Semantic Colors (green/yellow/red match the import page line labels)
+val colorPing = Color(0xFF1E9E5A) // Green: fast
+val colorPingYellow = Color(0xFF9A6B00) // Amber: usable
+val colorPingRed = Color(0xFFE5483F) // Red: unreachable
+val colorConfigType = brandDeepPink
+val colorFabActive = Color(0xFF1E9E5A) // Connected: green
+val colorFabInactiveLight = brandPink // Not connected: brand pink
+val colorFabInactiveDark = brandPink
+val dividerColorLight = brandBorder
+val dividerColorDark = Color(0xFF5C243C)
 
 // Toast Colors 85%
 val toastNormalBgLight = Color(0xD9353A3E) // Dark Gray
@@ -127,7 +140,7 @@ object ThemeManager {
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     private val _dynamicColorEnabled = MutableStateFlow(
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     )
     val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
@@ -145,7 +158,7 @@ object ThemeManager {
         _themeMode.value =
             MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"
         _dynamicColorEnabled.value =
-            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     }
 }
 

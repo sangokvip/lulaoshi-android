@@ -150,6 +150,7 @@ fun MainScreen(
         }
     ) {
         Scaffold(
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             topBar = {
                 MainTopBar(
@@ -196,6 +197,9 @@ fun MainScreen(
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
 
+            if (groups.isEmpty()) {
+                BrandEmptyState(Modifier.padding(innerPadding))
+            }
             if (groups.isNotEmpty()) {
                 Column(
                     modifier = Modifier

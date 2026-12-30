@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">露老师</string>
     <string name="app_widget_name">開關</string>
     <string name="app_tile_name">開關</string>
     <string name="app_tile_first_use">首次使用此功能，請使用此應用程式新增伺服器</string>
@@ -563,4 +563,7 @@
     <string name="sub_info_open_page">開啟訂閱資訊頁面</string>
     <string name="sub_info_unlimited">無限制</string>
 
+    <string name="brand_slogan">露老師寵你</string>
+    <string name="empty_no_servers_title">還沒有節點</string>
+    <string name="empty_no_servers_hint">點右上角 + 匯入訂閱，選個節點就能連接啦。</string>
 </resources>

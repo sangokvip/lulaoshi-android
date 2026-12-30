@@ -206,6 +206,14 @@ fun MainScreen(
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
+                    MainConnectionCard(
+                        mainViewModel = mainViewModel,
+                        groupId = uiState.selectedGroupId,
+                        selectedGuid = selectedGuid,
+                        isRunning = isRunning,
+                        statusText = displayText,
+                        onAction = onAction
+                    )
                     if (groups.size > 1) {
                         GroupTabBar(
                             groups = groups,

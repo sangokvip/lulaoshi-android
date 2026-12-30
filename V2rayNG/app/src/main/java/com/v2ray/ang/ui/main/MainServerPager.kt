@@ -408,6 +408,20 @@ private fun ServerListItem(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.remarks, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (testResult.isNotEmpty()) {
+                    Text(
+                        testResult,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = when {
+                            row.testDelayMillis < 0L -> colorPingRed
+                            row.testDelayMillis <= 300L -> colorPing
+                            else -> colorPingYellow
+                        },
+                        maxLines = 1
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
                 if (doubleColumnDisplay) {
                     IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(36.dp)) {
                         Icon(
@@ -468,18 +482,6 @@ private fun ServerListItem(
                     modifier = Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodySmall,
                     color = colorConfigType,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    testResult,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = when {
-                        row.testDelayMillis < 0L -> colorPingRed
-                        row.testDelayMillis <= 300L -> colorPing
-                        else -> colorPingYellow
-                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

@@ -55,6 +55,36 @@ if tap_text "不允许" || tap_text "拒绝" || tap_text "确定" || tap_text "�
   dump_last
 fi
 
+
+# 1b) Inject a test subscription (fake nodes) via the lulaoshi:// scheme,
+# served from the host so the emulator can fetch it at 10.0.2.2.
+python3 - <<'PYEOF'
+import base64, urllib.parse
+nodes = []
+for i, name in enumerate(["🍎 苹果 · 日本", "🍌 香蕉 · 美国", "🍇 葡萄 · 新加坡", "🍑 桃子 · 香港", "🍓 草莓 · 台湾"]):
+    uuid = f"00000000-0000-4000-8000-00000000000{i+1}"
+    link = (f"vless://{uuid}@example{i+1}.invalid:443?encryption=none&security=tls"
+            f"&sni=example{i+1}.invalid&type=ws&host=example{i+1}.invalid&path=%2Fws"
+            f"#{urllib.parse.quote(name)}")
+    nodes.append(link)
+open('/tmp/sub.txt', 'w').write(base64.b64encode("\n".join(nodes).encode()).decode())
+print("test subscription written")
+PYEOF
+(cd /tmp && nohup python3 -m http.server 8765 >/tmp/subserver.log 2>&1 &)
+sleep 2
+SUBURL=$(python3 -c "import urllib.parse;print(urllib.parse.quote('http://10.0.2.2:8765/sub.txt', safe=''))")
+adb shell am start -a android.intent.action.VIEW -d "lulaoshi://install-sub?url=$SUBURL" cc.lulaoshi.app || true
+sleep 8
+dump_last
+tap_text "确定" || tap_text "导入" || tap_text "OK" || true
+sleep 5
+# select first node
+dump_last
+tap_text "苹果" || true
+sleep 2
+shot 04-main-nodes
+dump_last
+
 # 2) Navigation drawer: tap the hamburger. (Edge swipe triggers the
 # system back gesture and exits the app, so don't swipe.)
 dump_last

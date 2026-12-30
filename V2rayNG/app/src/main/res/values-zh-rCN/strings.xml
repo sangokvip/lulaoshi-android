@@ -563,6 +563,9 @@
     <string name="sub_info_open_page">打开订阅信息页面</string>
     <string name="sub_info_unlimited">无限制</string>
 
+    <string name="tab_servers">节点</string>
+    <string name="tab_subscriptions">订阅</string>
+    <string name="tab_settings">设置</string>
     <string name="brand_slogan">露老师宠你</string>
     <string name="empty_no_servers_title">还没有节点</string>
     <string name="empty_no_servers_hint">点右上角 + 导入订阅，选个节点就能连接啦。</string>

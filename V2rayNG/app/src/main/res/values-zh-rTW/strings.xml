@@ -563,6 +563,9 @@
     <string name="sub_info_open_page">開啟訂閱資訊頁面</string>
     <string name="sub_info_unlimited">無限制</string>
 
+    <string name="tab_servers">節點</string>
+    <string name="tab_subscriptions">訂閱</string>
+    <string name="tab_settings">設定</string>
     <string name="brand_slogan">露老師寵你</string>
     <string name="empty_no_servers_title">還沒有節點</string>
     <string name="empty_no_servers_hint">點右上角 + 匯入訂閱，選個節點就能連接啦。</string>

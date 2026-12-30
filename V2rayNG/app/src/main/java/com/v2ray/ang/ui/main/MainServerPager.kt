@@ -1,9 +1,10 @@
 package com.v2ray.ang.ui.main
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -65,6 +67,8 @@ import com.v2ray.ang.ui.compose.ItemDivider
 import com.v2ray.ang.ui.compose.ReorderableGridItem
 import com.v2ray.ang.ui.compose.ReorderableListItem
 import com.v2ray.ang.ui.compose.colorConfigType
+import com.v2ray.ang.ui.compose.brandBorder
+import com.v2ray.ang.ui.compose.brandDeepPink
 import com.v2ray.ang.ui.compose.brandInk
 import com.v2ray.ang.ui.compose.brandPalePink
 import com.v2ray.ang.ui.compose.colorPing
@@ -344,6 +348,7 @@ private fun ServerItemColumn(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ServerListItem(
     row: ServerRowUiModel,
@@ -351,6 +356,9 @@ private fun ServerListItem(
     doubleColumnDisplay: Boolean,
     actions: ServerRowActions
 ) {
+    // Shadowrocket-style compact row: check mark + name + right-side delay.
+    // Address/protocol lines and share/edit/delete icons are gone from the
+    // row; long-press opens the management menu (share/edit/delete).
     val testResult = if (row.testDelayMillis == 0L) {
         ""
     } else {
@@ -361,132 +369,69 @@ private fun ServerListItem(
     } else {
         null
     }
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 5.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                if (isSelected) brandPalePink else MaterialTheme.colorScheme.surface
-            )
-            .border(
-                width = if (isSelected) 2.dp else 1.5.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else brandInk,
-                shape = RoundedCornerShape(16.dp)
-            )
-            .height(IntrinsicSize.Min)
-            .semantics {
-                if (selectedStateDescription != null) {
-                    stateDescription = selectedStateDescription
+            .padding(horizontal = 12.dp)
+            .background(if (isSelected) brandPalePink else Color.White)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .semantics {
+                    if (selectedStateDescription != null) {
+                        stateDescription = selectedStateDescription
+                    }
+                }
+                .combinedClickable(
+                    onClick = { actions.select(row.guid) },
+                    onLongClick = { actions.more(row.guid, row.profile) }
+                )
+                .padding(start = 12.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.width(26.dp), contentAlignment = Alignment.CenterStart) {
+                if (isSelected) {
+                    Icon(
+                        painterResource(R.drawable.ic_action_done),
+                        contentDescription = null,
+                        tint = brandDeepPink,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
-            .clickable { actions.select(row.guid) }
-    ) {
+            Text(
+                row.remarks,
+                Modifier.weight(1f),
+                fontSize = 16.sp,
+                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                color = brandInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (testResult.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    testResult,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = when {
+                        row.testDelayMillis < 0L -> colorPingRed
+                        row.testDelayMillis <= 300L -> colorPing
+                        else -> colorPingYellow
+                    },
+                    maxLines = 1
+                )
+            }
+        }
         Box(
             Modifier
-                .width(10.dp)
-                .fillMaxHeight()
-        ) {
-            if (isSelected) {
-                Row {
-                    Spacer(Modifier.width(6.dp))
-                    Box(
-                        Modifier
-                            .width(4.dp)
-                            .fillMaxHeight()
-                            .padding(vertical = 10.dp)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
-                }
-            }
-        }
-
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(row.remarks, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (testResult.isNotEmpty()) {
-                    Text(
-                        testResult,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = when {
-                            row.testDelayMillis < 0L -> colorPingRed
-                            row.testDelayMillis <= 300L -> colorPing
-                            else -> colorPingYellow
-                        },
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-                if (doubleColumnDisplay) {
-                    IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_more_vert_24dp),
-                            stringResource(R.string.acc_more),
-                            Modifier.size(24.dp)
-                        )
-                    }
-                } else {
-                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_share_24dp),
-                            stringResource(R.string.title_configuration_share),
-                            Modifier.size(24.dp)
-                        )
-                    }
-                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_edit_24dp),
-                            stringResource(R.string.acc_edit),
-                            Modifier.size(24.dp)
-                        )
-                    }
-                    IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_delete_24dp),
-                            stringResource(R.string.acc_delete),
-                            Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (row.subscriptionBadge.isNotBlank()) {
-                    Box(
-                        Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)), Alignment.Center
-                    ) {
-                        Text(row.subscriptionBadge.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                Text(
-                    row.statistics,
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    row.typeDescription,
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colorConfigType,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+                .fillMaxWidth()
+                .padding(start = 38.dp)
+                .height(0.7.dp)
+                .background(brandBorder)
+        )
     }
 }
 

@@ -33,6 +33,8 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.extension.toTrafficString
 import com.v2ray.ang.handler.SubscriptionInfoParser
+import com.v2ray.ang.ui.compose.brandInk
+import androidx.compose.ui.graphics.Color
 import com.v2ray.ang.util.Utils
 
 private const val MILLIS_PER_SECOND = 1000L
@@ -99,8 +101,8 @@ internal fun SubscriptionInfoCard(
             .padding(horizontal = 12.dp, vertical = 4.dp),
         shape = MaterialTheme.shapes.medium,
         // Almost opaque: the list scrolls underneath without showing through readably.
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = CARD_ALPHA),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        color = Color.White.copy(alpha = CARD_ALPHA),
+        border = BorderStroke(1.dp, brandInk.copy(alpha = 0.18f)),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -108,7 +110,8 @@ internal fun SubscriptionInfoCard(
                     text = model.title ?: fallbackTitle,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = brandInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -166,7 +169,7 @@ internal fun SubscriptionInfoCard(
 @Composable
 private fun CardIconButton(iconRes: Int, contentDescription: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(32.dp)) {
-        Icon(painterResource(iconRes), contentDescription, Modifier.size(20.dp))
+        Icon(painterResource(iconRes), contentDescription, Modifier.size(20.dp), tint = brandInk)
     }
 }
 
@@ -185,7 +188,7 @@ private fun StatsRow(model: SubscriptionInfoUiModel) {
             text = stringResource(R.string.sub_info_traffic, model.usedBytes.toTrafficString(), totalText),
             modifier = Modifier.weight(1f, fill = false),
             style = figuresStyle,
-            color = if (model.trafficLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            color = if (model.trafficLow) MaterialTheme.colorScheme.error else brandInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -194,7 +197,7 @@ private fun StatsRow(model: SubscriptionInfoUiModel) {
             // No expiry date means the subscription never expires.
             text = model.expireMillis?.let { Utils.formatTimestamp(it, EXPIRY_DATE_PATTERN) } ?: NO_EXPIRY_SYMBOL,
             style = figuresStyle,
-            color = if (model.expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (model.expired) MaterialTheme.colorScheme.error else brandInk.copy(alpha = 0.62f),
             maxLines = 1,
         )
     }

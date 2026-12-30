@@ -162,15 +162,10 @@ object ThemeManager {
     }
 }
 
+// Lulaoshi locks the light website palette: the site is cream/light, so the
+// app stays light even when the phone is in system dark mode.
 @Composable
-fun resolveDarkTheme(): Boolean {
-    val mode by ThemeManager.themeMode.collectAsState()
-    return when (mode) {
-        "1" -> false
-        "2" -> true
-        else -> isSystemInDarkTheme()
-    }
-}
+fun resolveDarkTheme(): Boolean = false
 
 val LocalDarkTheme = compositionLocalOf { false }
 
@@ -179,16 +174,8 @@ fun AppTheme(
     darkTheme: Boolean = resolveDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val dynamicColor by ThemeManager.dynamicColorEnabled.collectAsState()
-    val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColor
-        else -> LightColor
-    }
+    // Locked light brand scheme; ignore system dark mode and dynamic color.
+    val colorScheme = LightColor
     val snackbarController = rememberAppSnackbarController()
 
     val view = LocalView.current
@@ -197,14 +184,14 @@ fun AppTheme(
             val activity = view.context as? Activity ?: return@SideEffect
             val window = activity.window
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !darkTheme
-                isAppearanceLightNavigationBars = !darkTheme
+                isAppearanceLightStatusBars = true
+                isAppearanceLightNavigationBars = true
             }
         }
     }
 
     CompositionLocalProvider(
-        LocalDarkTheme provides darkTheme,
+        LocalDarkTheme provides false,
         LocalAppSnackbar provides snackbarController
     ) {
         MaterialTheme(

@@ -2,6 +2,7 @@ package com.v2ray.ang
 
 import android.app.Application
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.work.Configuration
 import androidx.work.WorkManager
@@ -34,6 +35,8 @@ class AngApplication : Application() {
      */
     override fun onCreate() {
         super.onCreate()
+        // Lulaoshi locks the light website palette regardless of system dark mode.
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
 
         MmkvManager.initialize(this)
 

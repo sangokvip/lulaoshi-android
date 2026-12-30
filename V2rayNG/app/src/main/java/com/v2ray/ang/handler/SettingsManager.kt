@@ -476,6 +476,34 @@ object SettingsManager {
         ensureDefaultValue(AppConfig.PREF_OBSERVATORY_LEAST_LOAD_METHOD, AppConfig.OBSERVATORY_LEAST_LOAD_METHOD)
         ensureDefaultValue(AppConfig.PREF_OBSERVATORY_LEAST_LOAD_SAMPLING, AppConfig.OBSERVATORY_LEAST_LOAD_SAMPLING)
         ensureDefaultValue(AppConfig.PREF_OBSERVATORY_LEAST_LOAD_TIMEOUT, AppConfig.OBSERVATORY_LEAST_LOAD_TIMEOUT)
+        migrateLocalDnsDefaultOn()
+    }
+
+    /**
+     * LusVPN v0.3.1: turn local DNS on by default (one-time migration, also
+     * for existing installs). With local DNS off, the system resolver's UDP
+     * queries to the VPN DNS (1.1.1.1) must travel through the node as UDP;
+     * VLESS+WebSocket nodes commonly carry TCP only, so the VPN connects and
+     * TCP delay tests pass while every lookup fails
+     * (DNS_PROBE_FINISHED_NO_INTERNET). With local DNS on, port 53 is
+     * hijacked to the core DNS module, which resolves via the remote DoH
+     * servers through the proxy over TCP and domestic domains via 223.5.5.5
+     * direct. Users can still turn it off afterwards; the migration runs once.
+     */
+    private fun migrateLocalDnsDefaultOn() {
+        val migrationKey = "lulaoshi_local_dns_default_on_v031"
+        if (MmkvManager.decodeSettingsBool(migrationKey, false)) {
+            return
+        }
+        MmkvManager.encodeSettings(AppConfig.PREF_LOCAL_DNS_ENABLED, true)
+        // Existing installs stored the old single-DoH remote DNS default;
+        // upgrade it to the current default with a fallback resolver.
+        if (MmkvManager.decodeSettingsString(AppConfig.PREF_REMOTE_DNS) ==
+            "https://cloudflare-dns.com/dns-query"
+        ) {
+            MmkvManager.encodeSettings(AppConfig.PREF_REMOTE_DNS, AppConfig.DNS_PROXY)
+        }
+        MmkvManager.encodeSettings(migrationKey, true)
     }
 
     private fun ensureDefaultValue(key: String, default: String) {

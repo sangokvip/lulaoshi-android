@@ -155,14 +155,18 @@ if [ "$MODE" = "promo" ]; then
   #    config; its long promo label must appear under the button.
   adb shell cmd connectivity airplane-mode disable || true
   sleep 12
-  adb shell input tap 180 2250   # 节点 tab
-  sleep 2
-  adb shell input tap 900 2250   # 设置 tab
+  reenter_settings() {
+    adb shell input keyevent 4   # back to main
+    sleep 2
+    adb shell input tap 900 2250   # 设置 tab
+    sleep 3
+  }
+  reenter_settings
   for i in $(seq 1 12); do
     sleep 5
     dump_last
     if has_text "粉丝福利"; then break; fi
-    adb shell input tap 180 2250; sleep 2; adb shell input tap 900 2250
+    reenter_settings
   done
   dismiss_anr
   shot 02-promo-server-real
@@ -172,13 +176,16 @@ if [ "$MODE" = "promo" ]; then
   # 3) Mock config amount change (debug hook file, see
   #    PromoConfigManager.debugMockConfig): button must follow to
   #    88G on re-entering Settings, without touching live config.
-  adb shell "run-as cc.lulaoshi.app sh -c \"printf '%s' '{\"amountGB\":88,\"buttonText\":\"🎁 领 88G 流量\",\"promoLabel\":\"验证活动\",\"deadlineISO\":\"2027-01-07T24:00:00+08:00\",\"nextAmountGB\":10}' > files/promo_config_mock.json\"" || true
-  adb shell input tap 180 2250; sleep 2; adb shell input tap 900 2250
+  MOCK_B64=$(python3 -c "import base64,json; print(base64.b64encode(json.dumps({'amountGB':88,'buttonText':'🎁 领 88G 流量','promoLabel':'验证活动','deadlineISO':'2027-01-07T24:00:00+08:00','nextAmountGB':10},ensure_ascii=False).encode()).decode())")
+  adb shell "run-as cc.lulaoshi.app sh -c 'echo $MOCK_B64 | base64 -d > files/promo_config_mock.json'" || true
+  adb shell "run-as cc.lulaoshi.app cat files/promo_config_mock.json" > screenshots/promo-mock-file.txt 2>&1 || true
+  cat screenshots/promo-mock-file.txt
+  reenter_settings
   for i in $(seq 1 12); do
     sleep 5
     dump_last
     if has_text "领 88G"; then break; fi
-    adb shell input tap 180 2250; sleep 2; adb shell input tap 900 2250
+    reenter_settings
   done
   dismiss_anr
   shot 03-promo-mock-88g
@@ -195,6 +202,7 @@ if [ "$MODE" = "promo" ]; then
     dump_last
     if has_text "已送你 1G"; then break; fi
   done
+  sleep 3   # let the startup promo fetch settle into the dialog
   dismiss_anr
   shot 04-promo-welcome-mock
   assert_promo "welcome-shown" "已送你 1G"

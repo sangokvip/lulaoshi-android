@@ -102,4 +102,5 @@ else
   echo "About entry not found in drawer; see 02-drawer.png/xml"
 fi
 
+pkill -f 'http.server 8765' || true
 ls -l screenshots/

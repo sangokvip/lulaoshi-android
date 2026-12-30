@@ -8,7 +8,7 @@ on:
       run_id:
         description: 'Build APK run id to take the universal APK from'
         required: true
-        default: '52670087566'
+        default: '52679798455'
   push:
     branches:
       - lulaoshi
@@ -32,7 +32,7 @@ jobs:
       with:
         name: lulaoshi-universal
         path: apk
-        run-id: ${{ inputs.run_id || '52670087566' }}
+        run-id: ${{ inputs.run_id || '52679798455' }}
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Enable KVM

@@ -92,7 +92,7 @@ object DeviceTrialManager {
                     claim50gUrl = claimUrl,
                     message = json.optString("message", "").takeIf { it.isNotBlank() }
                 )
-                LogUtil.i(
+                LogUtil.w(
                     "LulaoshiTrial",
                     "device-trial ok=${result.ok} already=${result.alreadyClaimed} " +
                         "hasSub=${result.subscriptionUrl != null} http=${response.code}"

@@ -145,7 +145,11 @@ class MainActivity : HelperBaseComponentActivity() {
         lastStartupCheckAt = now
         startupScope.launch {
             try {
-                val hadSubscription = MmkvManager.decodeSubscriptions().isNotEmpty()
+                // The app always carries an internal "Default" subscription
+                // with an empty URL for ungrouped servers; only a
+                // subscription with a real URL counts as having one.
+                val hadSubscription = MmkvManager.decodeSubscriptions()
+                    .any { it.subscription.url.isNotBlank() }
                 val trialImported = MmkvManager.decodeSettingsBool(
                     AppConfig.PREF_DEVICE_TRIAL_IMPORTED, false
                 )
@@ -155,6 +159,10 @@ class MainActivity : HelperBaseComponentActivity() {
                     if (!subUrl.isNullOrBlank()) {
                         val (_, countSub) =
                             AngConfigManager.importBatchConfig(subUrl, "", false)
+                        LogUtil.w(
+                            AppConfig.TAG,
+                            "device trial import countSub=$countSub"
+                        )
                         if (countSub > 0) {
                             MmkvManager.encodeSettings(
                                 AppConfig.PREF_DEVICE_TRIAL_IMPORTED, true

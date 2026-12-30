@@ -18,8 +18,8 @@ echo "APK: $APK"
 adb install -r "$APK" || exit 1
 adb shell dumpsys package cc.lulaoshi.app | grep -iE "versionName|versionCode" | head -3 > screenshots/package-info.txt || true
 cat screenshots/package-info.txt
-if ! grep -q "0.3.4" screenshots/package-info.txt; then
-  echo "APK is not v0.3.4, skipping v033 checks" | tee screenshots/skipped.txt
+if ! grep -q "0.3.5" screenshots/package-info.txt; then
+  echo "APK is not v0.3.5, skipping v033 checks" | tee screenshots/skipped.txt
   exit 0
 fi
 
@@ -73,7 +73,7 @@ for i in $(seq 1 18); do
     echo "prompt after $((i*5))s" | tee screenshots/wait-prompt.txt
     break
   fi
-  if ! has_text "还没有节点"; then
+  if has_text "ms"; then
     echo "nodes after $((i*5))s" | tee screenshots/wait-prompt.txt
     break
   fi

@@ -20,6 +20,10 @@ data class MainUiState(
     val groups: List<GroupMapItem> = emptyList(),
     val selectedGroupId: String = "",
     val selectedGuid: String? = null,
+    // Remarks of the selected server even when it lives in another group,
+    // so the connection card never claims "no servers yet" while a server
+    // is in fact selected (v0.3.8).
+    val selectedServerName: String? = null,
     val isRunning: Boolean = false,
     val isTesting: Boolean = false,
     val status: MainStatus = MainStatus.Disconnected,

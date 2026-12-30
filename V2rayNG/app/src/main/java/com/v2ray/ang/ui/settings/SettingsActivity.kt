@@ -44,6 +44,7 @@ import com.v2ray.ang.root.RootManager
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.Claim50gButton
+import com.v2ray.ang.ui.compose.TrialRestoreButton
 import com.v2ray.ang.ui.compose.CollapsiblePreferenceGroupHeader
 import com.v2ray.ang.ui.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.compose.SettingsEditItem
@@ -237,6 +238,7 @@ fun SettingsScreen(
                 .verticalScroll(scrollState)
         ) {
             Claim50gButton()
+            TrialRestoreButton()
             CollapsiblePreferenceGroupHeader(
                 title = stringResource(R.string.title_ui_settings),
                 expanded = uiSettingsExpanded,

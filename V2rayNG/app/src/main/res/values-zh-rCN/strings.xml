@@ -578,9 +578,13 @@
     <string name="empty_no_servers_hint">点右上角 + 导入订阅，选个节点就能连接啦。</string>
     <string name="claim50g_button">🎁 领 50G 流量</string>
     <string name="trial_welcome_title">🎁 已送你 1G 试用流量</string>
-    <string name="trial_welcome_message">1G 试用订阅已经导入好啦，选个节点连上后，去机器人还能领 50G 流量。</string>
+    <string name="trial_welcome_message">1G 试用订阅已经自动导入好啦，节点也选好了，点开关就能连；连上后去机器人还能领 50G 流量。</string>
     <string name="trial_welcome_ok">知道了</string>
     <string name="update_force_title">请更新 LusVPN</string>
     <string name="update_force_message">当前版本太旧，已经不能继续使用了，请更新到最新版再用。</string>
     <string name="update_later">稍后</string>
+    <string name="trial_restore_button">🔄 恢复 1G 试用订阅</string>
+    <string name="trial_restoring">正在恢复…</string>
+    <string name="trial_restore_success">1G 试用订阅已恢复，去节点页选个节点就能连啦。</string>
+    <string name="trial_restore_failure">恢复失败，检查网络后再试一次。</string>
 </resources>

@@ -237,6 +237,11 @@ object SettingsManager {
      **/
     fun removeSubscriptionWithDefault(subid: String) {
         SubscriptionUpdater.cancelOne(subId = subid)
+        // Deleting the 1G trial group is a deliberate choice: remember it
+        // so startup auto-restore does not silently re-add it (v0.3.8).
+        // Both delete entry points (subscription list, edit page) come
+        // through here.
+        DeviceTrialManager.markTrialDeletedIfMatches(decodeSubscription(subid)?.url)
         // Remove the subscription
         removeSubscription(subid)
 

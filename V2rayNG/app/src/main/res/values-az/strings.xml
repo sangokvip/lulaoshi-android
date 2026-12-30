@@ -566,4 +566,8 @@
     <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Limitsiz</string>
 
+    <string name="trial_restore_button">🔄 1G sınaq abunəliyini bərpa et</string>
+    <string name="trial_restoring">Bərpa olunur…</string>
+    <string name="trial_restore_success">1G sınaq abunəliyi qayıtdı. Server seçib qoşulun.</string>
+    <string name="trial_restore_failure">Bərpa alınmadı. Şəbəkəni yoxlayıb yenidən cəhd edin.</string>
 </resources>

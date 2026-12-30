@@ -176,13 +176,33 @@ object AngConfigManager {
     /**
      * Imports a batch of configurations.
      *
+     * On success the user lands on what they just imported (v0.3.8): the
+     * imported subscription group becomes the current group with its first
+     * usable server selected, or for plain server links the first imported
+     * server is selected in its group. Without this a one-tap import left
+     * the main screen on the old group showing "no servers yet" because
+     * the selected server was not in the visible group. Callers that
+     * restore in the background pass [activateImported] = false so they
+     * never yank the user away from the group they are using.
+     *
      * @param server The server string.
      * @param subid The subscription ID.
      * @param append Whether to append the configurations.
+     * @param activateImported Whether to switch group/selection to the import.
      * @return A pair containing the number of configurations and subscriptions imported.
      */
-    fun importBatchConfig(server: String?, subid: String, append: Boolean): Pair<Int, Int> {
+    fun importBatchConfig(
+        server: String?,
+        subid: String,
+        append: Boolean,
+        activateImported: Boolean = true,
+    ): Pair<Int, Int> {
         return try {
+            val serversBefore = if (activateImported) {
+                MmkvManager.decodeAllServerList().toSet()
+            } else {
+                emptySet()
+            }
             var count = parseBatchConfig(Utils.decode(server), subid, append)
             if (count <= 0) {
                 count = parseBatchConfig(server, subid, append)
@@ -199,11 +219,120 @@ object AngConfigManager {
                 updateConfigViaSubAll()
             }
 
+            if (activateImported && (count > 0 || countSub > 0)) {
+                activateImportedTarget(server, count, countSub, serversBefore)
+            }
+
             count to countSub
         } catch (e: ProfileStorageException) {
             LogUtil.e(AppConfig.TAG, "Failed to store imported profiles", e)
             0 to 0
         }
+    }
+
+    /**
+     * Switches the current group and selection to the just-imported
+     * subscription (preferred) or servers. A subscription whose fetch
+     * produced no servers yet does not steal the screen; the group is
+     * still there for a manual refresh.
+     */
+    private fun activateImportedTarget(
+        server: String?,
+        count: Int,
+        countSub: Int,
+        serversBefore: Set<String>,
+    ) {
+        try {
+            if (countSub > 0) {
+                val importedUrls = collectSubscriptionUrls(server)
+                val subscriptions = MmkvManager.decodeSubscriptions()
+                // Last imported subscription wins when several were pasted.
+                val target = importedUrls.asReversed().firstNotNullOfOrNull { url ->
+                    val identity = subscriptionIdentity(url)
+                    subscriptions.firstOrNull {
+                        subscriptionIdentity(it.subscription.url) == identity
+                    }
+                }
+                if (target != null) {
+                    // Empty group (fetch failed): stay put instead of
+                    // stealing selection to another group's refreshed
+                    // servers below.
+                    activateSubscriptionGroup(target.guid)
+                    return
+                }
+            }
+            if (count <= 0) return
+            val newGuids = MmkvManager.decodeAllServerList()
+                .filter { it !in serversBefore }
+            val pick = firstUsableServerGuid(newGuids) ?: return
+            val profile = MmkvManager.decodeServerConfig(pick) ?: return
+            val groupId = profile.subscriptionId.ifBlank {
+                AppConfig.DEFAULT_SUBSCRIPTION_ID
+            }
+            if (MmkvManager.decodeSubscriptions().any { it.guid == groupId }) {
+                MmkvManager.encodeSettings(AppConfig.CACHE_SUBSCRIPTION_ID, groupId)
+            }
+            MmkvManager.setSelectServer(pick)
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to activate imported group/server", e)
+        }
+    }
+
+    private fun collectSubscriptionUrls(server: String?): List<String> {
+        if (server.isNullOrBlank()) return emptyList()
+        val urls = LinkedHashSet<String>()
+        listOf(server, Utils.decode(server)).forEach { text ->
+            text.lines().forEach { line ->
+                val trimmed = line.trim()
+                if (Utils.isValidSubUrl(trimmed)) urls.add(trimmed)
+            }
+        }
+        return urls.toList()
+    }
+
+    /** First server that is a real node, skipping panel info entries. */
+    fun firstUsableServerGuid(guids: List<String>): String? {
+        var fallback: String? = null
+        for (guid in guids) {
+            val profile = MmkvManager.decodeServerConfig(guid) ?: continue
+            if (fallback == null) fallback = guid
+            if (!profile.server.isNullOrBlank() &&
+                !LulaoshiImportLogic.isInfoNodeRemarks(profile.remarks)
+            ) {
+                return guid
+            }
+        }
+        return fallback
+    }
+
+    /**
+     * Makes [groupId] the current group and selects its first usable
+     * server. Returns false when the group has no servers to land on.
+     */
+    fun activateSubscriptionGroup(groupId: String): Boolean {
+        val pick = firstUsableServerGuid(MmkvManager.decodeServerList(groupId))
+            ?: return false
+        MmkvManager.encodeSettings(AppConfig.CACHE_SUBSCRIPTION_ID, groupId)
+        MmkvManager.setSelectServer(pick)
+        return true
+    }
+
+    /**
+     * True when [text] is only subscription link(s) that are already
+     * imported, so the clipboard prompt does not ask the user to import
+     * what they already have (v0.3.8 first-open confusion).
+     */
+    fun isAlreadyImportedSubscriptionText(text: String): Boolean {
+        val urls = collectSubscriptionUrls(text)
+        if (urls.isEmpty()) return false
+        val nodeLink = Regex(
+            """(?im)(vmess|vless|trojan|ss|ssr|socks|socks5|wireguard|wg|hysteria2|hy2|tuic)://\S+"""
+        )
+        if (nodeLink.containsMatchIn(text)) return false
+        val existing = MmkvManager.decodeSubscriptions()
+            .map { subscriptionIdentity(it.subscription.url) }
+            .toSet()
+        return urls.all { subscriptionIdentity(it) in existing }
     }
 
     /**
@@ -659,23 +788,11 @@ object AngConfigManager {
      * @param url The URL.
      * @return The number of subscriptions imported.
      */
-    // Identity of a subscription link: our backup domains serve the same
-    // /sub/<id> path, so the same subscription imported via another domain
-    // must update the existing group instead of creating a duplicate.
-    private fun subscriptionIdentity(url: String): String {
-        return try {
-            val uri = URI(Utils.fixIllegalUrl(url.trim()))
-            val host = uri.host?.lowercase().orEmpty()
-            val path = uri.path.orEmpty().trimEnd('/')
-            if (host in AppConfig.LULAOSHI_SUB_HOSTS && path.startsWith("/sub/")) {
-                "lulaoshi:$path"
-            } else {
-                url.trim().trimEnd('/')
-            }
-        } catch (e: Exception) {
-            url.trim()
-        }
-    }
+    // Identity of a subscription link (see LulaoshiImportLogic): the same
+    // subscription imported via a backup domain must update the existing
+    // group instead of creating a duplicate.
+    private fun subscriptionIdentity(url: String): String =
+        LulaoshiImportLogic.subscriptionIdentity(Utils.fixIllegalUrl(url.trim()))
 
     private fun importUrlAsSubscription(url: String): Int {
         val identity = subscriptionIdentity(url)

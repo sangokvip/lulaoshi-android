@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.Settings
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.util.LogUtil
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -41,6 +42,82 @@ object DeviceTrialManager {
     fun claim50gUrl(): String =
         MmkvManager.decodeSettingsString(AppConfig.PREF_CLAIM50G_URL, "")
             ?.takeIf { it.isNotBlank() } ?: CLAIM50G_DEFAULT_URL
+
+    /**
+     * Remember which /sub/<id> path is this device's trial subscription.
+     * The host is not stored: domain failover rewrites it, the path is
+     * the stable identity (v0.3.8).
+     */
+    fun rememberTrialSubscriptionUrl(url: String?) {
+        val path = LulaoshiImportLogic.subscriptionPath(url) ?: return
+        if (MmkvManager.decodeSettingsString(AppConfig.PREF_DEVICE_TRIAL_PATH, "") != path) {
+            MmkvManager.encodeSettings(AppConfig.PREF_DEVICE_TRIAL_PATH, path)
+        }
+    }
+
+    fun storedTrialPath(): String? =
+        MmkvManager.decodeSettingsString(AppConfig.PREF_DEVICE_TRIAL_PATH, "")
+            ?.takeIf { it.isNotBlank() }
+
+    /**
+     * The trial group currently in the subscription list, matched by the
+     * stored path or, for installs from before the path was recorded, by
+     * the path of the URL the server just returned ([freshUrl]).
+     */
+    fun findTrialSubscription(freshUrl: String? = null): SubscriptionCache? {
+        val paths = listOfNotNull(
+            storedTrialPath(),
+            LulaoshiImportLogic.subscriptionPath(freshUrl),
+        ).toSet()
+        if (paths.isEmpty()) return null
+        return MmkvManager.decodeSubscriptions().firstOrNull { cache ->
+            LulaoshiImportLogic.subscriptionPath(cache.subscription.url) in paths
+        }
+    }
+
+    fun isTrialSubscriptionUrl(url: String?): Boolean =
+        LulaoshiImportLogic.isTrialSubscriptionUrl(url, storedTrialPath())
+
+    /**
+     * The user deliberately deleted the trial group: record it so startup
+     * auto-restore respects the choice. Manual restore clears the flag.
+     */
+    fun markTrialDeletedIfMatches(url: String?) {
+        if (isTrialSubscriptionUrl(url)) {
+            MmkvManager.encodeSettings(AppConfig.PREF_DEVICE_TRIAL_DELETED, true)
+        }
+    }
+
+    data class RestoreResult(val success: Boolean, val message: String? = null)
+
+    /**
+     * Manual "恢复 1G 试用订阅" (Settings/About, v0.3.8): re-register
+     * (idempotent server-side, same trial, no extra traffic granted),
+     * import it, land on the trial group with a server selected.
+     * Blocking network + import work — run on IO.
+     */
+    fun restoreTrial(context: Context): RestoreResult {
+        val trial = register(context)
+            ?: return RestoreResult(false)
+        val subUrl = trial.subscriptionUrl
+        if (subUrl.isNullOrBlank()) {
+            return RestoreResult(false, trial.message)
+        }
+        rememberTrialSubscriptionUrl(subUrl)
+        val (_, countSub) = AngConfigManager.importBatchConfig(subUrl, "", false)
+        val group = findTrialSubscription(subUrl)
+        val hasServers = group != null &&
+            MmkvManager.decodeServerList(group.guid).isNotEmpty()
+        if (countSub <= 0 || group == null || !hasServers) {
+            return RestoreResult(false, trial.message)
+        }
+        // importBatchConfig already activated the group; make sure even
+        // when the group pre-existed with servers from an earlier import.
+        AngConfigManager.activateSubscriptionGroup(group.guid)
+        MmkvManager.encodeSettings(AppConfig.PREF_DEVICE_TRIAL_IMPORTED, true)
+        MmkvManager.encodeSettings(AppConfig.PREF_DEVICE_TRIAL_DELETED, false)
+        return RestoreResult(true)
+    }
 
     private fun deviceIdHash(context: Context): String? {
         val androidId = try {

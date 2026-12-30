@@ -576,4 +576,12 @@
     <string name="brand_slogan">露老師寵你</string>
     <string name="empty_no_servers_title">還沒有節點</string>
     <string name="empty_no_servers_hint">點右上角 + 匯入訂閱，選個節點就能連接啦。</string>
+    <string name="claim50g_button">🎁 領 50G 流量</string>
+    <string name="trial_welcome_title">🎁 已送你 1G 試用流量</string>
+    <string name="trial_welcome_message">1G 試用訂閱已經自動匯入好啦，節點也選好了，點開關就能連；連上後去機器人還能領 50G 流量。</string>
+    <string name="trial_welcome_ok">知道了</string>
+    <string name="trial_restore_button">🔄 恢復 1G 試用訂閱</string>
+    <string name="trial_restoring">正在恢復…</string>
+    <string name="trial_restore_success">1G 試用訂閱已恢復，去節點頁選個節點就能連啦。</string>
+    <string name="trial_restore_failure">恢復失敗，檢查網路後再試一次。</string>
 </resources>

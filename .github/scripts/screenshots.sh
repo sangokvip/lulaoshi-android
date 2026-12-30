@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# v0.3.3 emulator verification (MODE=full|update|force):
+# Emulator verification (MODE=full|update|force|v038):
 #  full   fresh install -> auto 1G trial welcome -> nodes -> connect ->
 #         claim-50G button in Settings/About + deep-link intent check
 #  update server app-version.json temporarily points at a newer version:
 #         startup update prompt with Later
 #  force  server minVersionCode temporarily above this build:
 #         non-dismissible forced-update prompt
+#  v038   fresh install auto 1G (welcome + selected node, no question) ->
+#         one-tap deep-link import of a public test subscription lands on
+#         the new group with its first usable node selected (info node
+#         skipped) -> delete trial group -> restore it from Settings
 # A fixed CI android_id is set before first launch so every run reuses the
 # same device-trial registration instead of consuming a new 1G grant.
 set -x
@@ -18,8 +22,8 @@ echo "APK: $APK"
 adb install -r "$APK" || exit 1
 adb shell dumpsys package cc.lulaoshi.app | grep -iE "versionName|versionCode" | head -3 > screenshots/package-info.txt || true
 cat screenshots/package-info.txt
-if ! grep -q "0.3.7" screenshots/package-info.txt; then
-  echo "APK is not v0.3.7, skipping v033 checks" | tee screenshots/skipped.txt
+if ! grep -q "0.3.8" screenshots/package-info.txt; then
+  echo "APK is not v0.3.8, skipping checks" | tee screenshots/skipped.txt
   exit 0
 fi
 
@@ -53,6 +57,45 @@ has_text() { grep -q "$1" screenshots/last.xml; }
 dismiss_anr() {
   dump_last
   if has_text "isn't responding"; then tap_text "Wait" || true; sleep 2; dump_last; fi
+}
+# v038 assertions: record PASS/FAIL lines, script exits non-zero on FAIL.
+assert_has() { # $1 label, $2 needle
+  dump_last
+  if has_text "$2"; then echo "PASS $1" >> screenshots/v038-assert.txt
+  else echo "FAIL $1 (missing: $2)" >> screenshots/v038-assert.txt; fi
+}
+assert_lacks() { # $1 label, $2 needle
+  dump_last
+  if has_text "$2"; then echo "FAIL $1 (unexpected: $2)" >> screenshots/v038-assert.txt
+  else echo "PASS $1" >> screenshots/v038-assert.txt; fi
+}
+assert_count_at_least() { # $1 label, $2 needle, $3 min occurrences
+  dump_last
+  local n
+  n=$(grep -o "$2" screenshots/last.xml | wc -l)
+  if [ "$n" -ge "$3" ]; then echo "PASS $1 (count=$n)" >> screenshots/v038-assert.txt
+  else echo "FAIL $1 (count=$n < $3)" >> screenshots/v038-assert.txt; fi
+}
+# Tap the delete icon on the subscription row whose remarks contain $1.
+# No screenshot is taken on that page: it shows subscription URLs.
+tap_delete_for_text() {
+  python3 - "$1" <<'PYEOF'
+import re, subprocess, sys
+target = sys.argv[1]
+xml = open('screenshots/last.xml', encoding='utf-8', errors='ignore').read()
+nodes = []
+for m in re.finditer(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+    nodes.append((m.group(1), (int(m.group(2))+int(m.group(4)))//2, (int(m.group(3))+int(m.group(5)))//2))
+rows = [n for n in nodes if target in n[0]]
+dels = [n for n in nodes if n[0] in ('删除', 'Delete')]
+print('rows:', rows, 'deletes:', dels)
+if not rows or not dels:
+    sys.exit(1)
+row_y = rows[0][2]
+best = min(dels, key=lambda n: abs(n[2] - row_y))
+print(f'tap delete for {target!r} at {best[1]},{best[2]}')
+subprocess.run(['adb', 'shell', 'input', 'tap', str(best[1]), str(best[2])])
+PYEOF
 }
 
 # True fresh install: the cached AVD keeps app data between runs.
@@ -107,6 +150,83 @@ elif [ "$MODE" = "update" ]; then
     || echo "UPDATE PROMPT NOT FOUND" >> screenshots/v033-update.txt
   tap_text "稍后" || true; sleep 2
   shot 03-after-later
+elif [ "$MODE" = "v038" ]; then
+  : > screenshots/v038-assert.txt
+  # 1) First open: 1G auto-imported with no question, welcome only
+  #    announces it; after dismissing, a node is already selected.
+  dismiss_anr
+  shot 01-trial-welcome
+  assert_has "welcome-shown" "已送你 1G"
+  assert_has "welcome-claim-button" "领 50G"
+  tap_text "知道了" || true
+  sleep 4
+  dismiss_anr
+  shot 02-nodes-selected
+  assert_lacks "no-empty-card-after-trial" "还没有节点"
+  assert_has "trial-group-visible" "露老师订阅"
+  assert_has "nodes-with-ms" "ms"
+
+  # 2) One-tap import of a second (public test) subscription: main
+  #    screen must land on the new group with the first usable node
+  #    selected, skipping the info entry that precedes it.
+  TEST_SUB="https://raw.githubusercontent.com/sangokvip/lulaoshi-android/lulaoshi/.github/scripts/v038-test-sub.txt#测试订阅v038"
+  ENC=$(python3 -c "import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=''))" "$TEST_SUB")
+  adb shell am start -a android.intent.action.VIEW -d "lulaoshi://install-sub?url=$ENC" || true
+  for i in $(seq 1 12); do
+    sleep 5
+    dump_last
+    if has_text "测试节点v038"; then
+      echo "test group after $((i*5))s" | tee screenshots/wait-import.txt
+      break
+    fi
+  done
+  dismiss_anr
+  shot 03-after-import-new-group
+  assert_has "new-group-tab" "测试订阅v038"
+  # Card + row both name the selected node; info entry is not selected.
+  assert_count_at_least "selected-test-node-in-card-and-row" "测试节点v038" 2
+  assert_lacks "no-empty-card-after-import" "还没有节点"
+
+  # 3) Delete the trial group, then restore it from Settings.
+  adb shell input tap 540 2250   # 订阅 tab
+  sleep 3
+  dump_last
+  tap_delete_for_text "露老师订阅" || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
+  sleep 3
+  dump_last
+  # confirmRemove is off by default; handle a confirm dialog if shown.
+  tap_text "删除" || true
+  sleep 2
+  dump_last
+  if has_text "露老师订阅"; then
+    echo "FAIL trial-group-deleted" >> screenshots/v038-assert.txt
+  else
+    echo "PASS trial-group-deleted" >> screenshots/v038-assert.txt
+  fi
+  adb shell input keyevent 4; sleep 2
+  adb shell input tap 900 2250   # 设置 tab
+  sleep 3
+  dismiss_anr
+  shot 04-settings-restore
+  assert_has "claim-button-in-settings" "领 50G"
+  assert_has "restore-button-in-settings" "恢复 1G 试用订阅"
+  tap_text "恢复 1G 试用订阅" || echo "FAIL restore-tap" >> screenshots/v038-assert.txt
+  for i in $(seq 1 12); do
+    sleep 5
+    dump_last
+    if has_text "已恢复"; then
+      echo "restored toast after $((i*5))s" | tee screenshots/wait-restore.txt
+      break
+    fi
+  done
+  assert_has "restore-success-toast" "已恢复"
+  adb shell input keyevent 4; sleep 3
+  dismiss_anr
+  shot 05-restored-main
+  assert_has "trial-group-back" "露老师订阅"
+  assert_lacks "no-empty-card-after-restore" "还没有节点"
+  assert_has "nodes-after-restore" "ms"
+  cat screenshots/v038-assert.txt
 else
   # ---- full ----
   dismiss_anr
@@ -211,3 +331,8 @@ for f in screenshots/*.xml; do
   sed -i -E 's#/sub/[A-Za-z0-9-]+#/sub/REDACTED#g; s/claim50g_[a-f0-9]+/claim50g_REDACTED/g' "$f" || true
 done
 ls -l screenshots/
+if [ "$MODE" = "v038" ] && grep -q '^FAIL' screenshots/v038-assert.txt; then
+  echo "v038 assertions FAILED"
+  cat screenshots/v038-assert.txt
+  exit 1
+fi

@@ -91,6 +91,12 @@ object AppConfig {
     const val PREF_CLIPBOARD_IMPORT_HASH = "pref_clipboard_import_hash"
     const val PREF_CLAIM50G_URL = "pref_claim50g_url"
     const val PREF_DEVICE_TRIAL_IMPORTED = "pref_device_trial_imported"
+    // Path (/sub/<id>) of this device's 1G trial subscription, remembered so
+    // the trial group can be recognised after a domain failover rewrites
+    // its URL host. PREF_DEVICE_TRIAL_DELETED records a deliberate delete
+    // in the subscription page: startup must not silently re-add it then.
+    const val PREF_DEVICE_TRIAL_PATH = "pref_device_trial_path"
+    const val PREF_DEVICE_TRIAL_DELETED = "pref_device_trial_deleted"
     const val PREF_UPDATE_DISMISSED_CODE = "pref_update_dismissed_code"
     const val PREF_REAL_PING_CONCURRENCY = "pref_real_ping_concurrency"
 

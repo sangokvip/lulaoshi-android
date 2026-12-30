@@ -49,13 +49,17 @@ fun MainConnectionCard(
     mainViewModel: MainViewModel,
     groupId: String,
     selectedGuid: String?,
+    selectedServerName: String?,
     isRunning: Boolean,
     statusText: String,
     onAction: (MainAction) -> Unit
 ) {
     val groupStateFlow = remember(groupId) { mainViewModel.serverGroupState(groupId) }
     val groupState by groupStateFlow.collectAsStateWithLifecycle()
+    // The selected server may live in another group than the visible tab;
+    // show its name instead of claiming there are no servers (v0.3.8).
     val currentName = groupState.rows.firstOrNull { it.guid == selectedGuid }?.remarks
+        ?: selectedServerName
         ?: stringResource(R.string.empty_no_servers_title)
 
     Row(

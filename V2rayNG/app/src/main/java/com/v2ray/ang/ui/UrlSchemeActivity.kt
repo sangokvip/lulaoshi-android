@@ -71,8 +71,6 @@ class UrlSchemeActivity : BaseComponentActivity() {
             finish()
             return
         }
-        LogUtil.i(AppConfig.TAG, uriString)
-
         var decodedUrl = try {
             URLDecoder.decode(uriString, "UTF-8")
         } catch (e: Exception) {
@@ -83,7 +81,6 @@ class UrlSchemeActivity : BaseComponentActivity() {
             if (uri.fragment.isNullOrEmpty() && !fragment.isNullOrEmpty()) {
                 decodedUrl += "#${fragment}"
             }
-            LogUtil.i(AppConfig.TAG, decodedUrl)
             lifecycleScope.launch(Dispatchers.IO) {
                 val (count, countSub) = AngConfigManager.importBatchConfig(decodedUrl, "", false)
                 withContext(Dispatchers.Main) {

@@ -563,4 +563,8 @@
     <string name="sub_info_open_page">Mở trang thông tin đăng ký</string>
     <string name="sub_info_unlimited">Không giới hạn</string>
 
+    <string name="trial_restore_button">🔄 Khôi phục gói dùng thử 1G</string>
+    <string name="trial_restoring">Đang khôi phục…</string>
+    <string name="trial_restore_success">Gói dùng thử 1G đã trở lại. Chọn máy chủ và kết nối.</string>
+    <string name="trial_restore_failure">Khôi phục thất bại. Kiểm tra mạng rồi thử lại.</string>
 </resources>

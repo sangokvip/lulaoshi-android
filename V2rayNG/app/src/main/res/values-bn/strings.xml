@@ -565,4 +565,8 @@
     <string name="sub_info_open_page">সাবস্ক্রিপশন তথ্যের পাতা খুলুন</string>
     <string name="sub_info_unlimited">সীমাহীন</string>
 
+    <string name="trial_restore_button">🔄 1G ট্রায়াল সাবস্ক্রিপশন ফিরিয়ে আনুন</string>
+    <string name="trial_restoring">ফিরিয়ে আনা হচ্ছে…</string>
+    <string name="trial_restore_success">আপনার 1G ট্রায়াল সাবস্ক্রিপশন ফিরে এসেছে। সার্ভার বেছে সংযোগ করুন।</string>
+    <string name="trial_restore_failure">ফিরিয়ে আনা যায়নি। নেটওয়ার্ক দেখে আবার চেষ্টা করুন।</string>
 </resources>

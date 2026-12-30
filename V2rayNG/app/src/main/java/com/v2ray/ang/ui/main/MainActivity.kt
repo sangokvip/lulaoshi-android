@@ -30,6 +30,7 @@ import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.DeviceTrialManager
+import com.v2ray.ang.handler.LulaoshiImportLogic
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
@@ -126,18 +127,52 @@ class MainActivity : HelperBaseComponentActivity() {
             )
     }
 
+    // Subscription-set signature last seen by this activity instance.
+    // Returning from an external import (one-tap deep link) or from the
+    // subscription/settings pages must refresh the groups when something
+    // changed, without force-refreshing (and losing scroll state) on
+    // every resume (v0.3.8).
+    private var lastGroupSignature: String? = null
+
+    private fun groupSignature(): String {
+        val subs = MmkvManager.decodeSubscriptions().joinToString(";") { cache ->
+            "${cache.guid}|${cache.subscription.url}|" +
+                "${cache.subscription.lastUpdated}|" +
+                MmkvManager.decodeServerList(cache.guid).size
+        }
+        val current = MmkvManager.decodeSettingsString(
+            AppConfig.CACHE_SUBSCRIPTION_ID, ""
+        ).orEmpty()
+        return "$subs#$current#${MmkvManager.getSelectServer().orEmpty()}"
+    }
+
     override fun onResume() {
         super.onResume()
+        val signature = try {
+            groupSignature()
+        } catch (e: Exception) {
+            null
+        }
+        if (signature != null) {
+            if (lastGroupSignature != null && signature != lastGroupSignature) {
+                mainViewModel.onAction(MainAction.RefreshGroups)
+            }
+            lastGroupSignature = signature
+        }
         checkClipboardForImport()
         runStartupChecks()
     }
 
     /**
      * Every app open (throttled in-process): refresh the device-trial
-     * registry and check for updates. First open with no subscription
-     * auto-imports the 1G trial; users who already have a subscription
-     * only get the silent registry refresh, never a forced trial group.
-     * All failures are silent.
+     * registry and check for updates. The 1G trial imports itself with
+     * no question asked (the welcome dialog only announces it): on first
+     * open with no subscription, and again whenever the trial group was
+     * lost after having been imported once — the server registration is
+     * idempotent, so restoring never grants extra traffic. A trial group
+     * the user deliberately deleted stays deleted (manual restore lives
+     * in Settings/About), and a user with only a formal subscription is
+     * never force-fed a trial group. All failures are silent.
      */
     private fun runStartupChecks() {
         val now = System.currentTimeMillis()
@@ -153,60 +188,63 @@ class MainActivity : HelperBaseComponentActivity() {
                 val trialImported = MmkvManager.decodeSettingsBool(
                     AppConfig.PREF_DEVICE_TRIAL_IMPORTED, false
                 )
+                val trialDeleted = MmkvManager.decodeSettingsBool(
+                    AppConfig.PREF_DEVICE_TRIAL_DELETED, false
+                )
                 val trial = DeviceTrialManager.register(this@MainActivity)
-                if (trial != null && !hadSubscription && !trialImported) {
-                    val subUrl = trial.subscriptionUrl
-                    if (!subUrl.isNullOrBlank()) {
-                        val (_, countSub) =
-                            AngConfigManager.importBatchConfig(subUrl, "", false)
-                        LogUtil.w(
-                            AppConfig.TAG,
-                            "device trial import countSub=$countSub"
+                if (trial != null) {
+                    DeviceTrialManager.rememberTrialSubscriptionUrl(
+                        trial.subscriptionUrl
+                    )
+                    val trialGroup = DeviceTrialManager.findTrialSubscription(
+                        trial.subscriptionUrl
+                    )
+                    val shouldImport =
+                        LulaoshiImportLogic.shouldAutoImportTrial(
+                            trialGroupPresent = trialGroup != null,
+                            trialDeletedByUser = trialDeleted,
+                            trialImportedBefore = trialImported,
+                            hasAnySubscription = hadSubscription,
                         )
-                        if (countSub > 0) {
-                            MmkvManager.encodeSettings(
-                                AppConfig.PREF_DEVICE_TRIAL_IMPORTED, true
+                    if (shouldImport) {
+                        val subUrl = trial.subscriptionUrl
+                        if (!subUrl.isNullOrBlank()) {
+                            // Land on the trial group only when the user
+                            // has nothing else; a background restore must
+                            // not yank them off their formal group.
+                            val (_, countSub) = AngConfigManager.importBatchConfig(
+                                subUrl, "", false,
+                                activateImported = !hadSubscription,
                             )
-                            // Land the user on the trial group (not the
-                            // empty Default group) with a server selected,
-                            // so connecting is one tap after the welcome.
-                            val trialPath = try {
-                                java.net.URI(subUrl).path
-                            } catch (e: Exception) {
-                                null
-                            }
-                            val trialSub = MmkvManager.decodeSubscriptions()
-                                .firstOrNull {
-                                    it.subscription.url.isNotBlank() &&
-                                        try {
-                                            java.net.URI(it.subscription.url).path ==
-                                                trialPath
-                                        } catch (e: Exception) {
-                                            false
-                                        }
-                                }
-                            if (trialSub != null) {
+                            LogUtil.w(
+                                AppConfig.TAG,
+                                "device trial import countSub=$countSub " +
+                                    "restore=$trialImported"
+                            )
+                            val restored = DeviceTrialManager
+                                .findTrialSubscription(subUrl)
+                            val hasServers = restored != null &&
+                                MmkvManager.decodeServerList(restored.guid)
+                                    .isNotEmpty()
+                            if (countSub > 0 && hasServers) {
                                 MmkvManager.encodeSettings(
-                                    AppConfig.CACHE_SUBSCRIPTION_ID, trialSub.guid
+                                    AppConfig.PREF_DEVICE_TRIAL_IMPORTED, true
                                 )
-                                if (MmkvManager.getSelectServer().isNullOrBlank()) {
-                                    MmkvManager.decodeServerList(trialSub.guid)
-                                        .firstOrNull()
-                                        ?.let { MmkvManager.setSelectServer(it) }
+                                withContext(Dispatchers.Main) {
+                                    mainViewModel.onAction(MainAction.RefreshGroups)
+                                    if (!trialImported) {
+                                        trialWelcomeClaimUrl =
+                                            trial.claim50gUrl
+                                                ?: DeviceTrialManager.CLAIM50G_DEFAULT_URL
+                                    }
                                 }
                             }
-                            withContext(Dispatchers.Main) {
-                                mainViewModel.onAction(MainAction.RefreshGroups)
-                                trialWelcomeClaimUrl =
-                                    trial.claim50gUrl
-                                        ?: DeviceTrialManager.CLAIM50G_DEFAULT_URL
-                            }
+                        } else if (!trial.message.isNullOrBlank() && !hadSubscription) {
+                            // Rate limited / already spent with no subscription
+                            // to show: tell the (empty-state) user why, once
+                            // per launch, instead of leaving a silent dead end.
+                            withContext(Dispatchers.Main) { applicationContext.toast(trial.message, true) }
                         }
-                    } else if (!trial.message.isNullOrBlank()) {
-                        // Rate limited / already spent with no subscription
-                        // to show: tell the (empty-state) user why, once
-                        // per launch, instead of leaving a silent dead end.
-                        withContext(Dispatchers.Main) { applicationContext.toast(trial.message, true) }
                     }
                 }
             } catch (e: Exception) {
@@ -266,6 +304,9 @@ class MainActivity : HelperBaseComponentActivity() {
         )
         val isSubUrl = trimmed.lines().any { Utils.isValidSubUrl(it.trim()) }
         if (!linkPattern.containsMatchIn(trimmed) && !isSubUrl) return
+        // Already-imported subscription link: prompting again made new
+        // users think the auto-imported 1G still needed manual work.
+        if (AngConfigManager.isAlreadyImportedSubscriptionText(trimmed)) return
         val hash = MessageDigest.getInstance("SHA-256")
             .digest(trimmed.toByteArray()).joinToString("") { "%02x".format(it) }
         if (hash == MmkvManager.decodeSettingsString(AppConfig.PREF_CLIPBOARD_IMPORT_HASH, "")) return

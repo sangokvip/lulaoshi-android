@@ -569,4 +569,8 @@
     <string name="sub_info_open_page">Открыть страницу подписки</string>
     <string name="sub_info_unlimited">Без ограничений</string>
 
+    <string name="trial_restore_button">🔄 Восстановить пробную подписку 1G</string>
+    <string name="trial_restoring">Восстановление…</string>
+    <string name="trial_restore_success">Пробная подписка 1G восстановлена. Выберите сервер и подключайтесь.</string>
+    <string name="trial_restore_failure">Не удалось восстановить. Проверьте сеть и попробуйте ещё раз.</string>
 </resources>

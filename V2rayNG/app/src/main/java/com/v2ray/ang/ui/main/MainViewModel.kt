@@ -76,11 +76,17 @@ class MainViewModel(
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
     private val preloadDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 
+    private fun selectedServerName(guid: String? = dataSource.getSelectServer()): String? =
+        guid?.takeIf { it.isNotBlank() }
+            ?.let { dataSource.decodeServerConfig(it)?.remarks }
+            ?.takeIf { it.isNotBlank() }
+
     // ---------- UI state ----------
     private val _uiState = MutableStateFlow(
         MainUiState(
             selectedGroupId = dataSource.getSelectedSubscriptionId(),
             selectedGuid = dataSource.getSelectServer(),
+            selectedServerName = selectedServerName(),
             confirmRemove = dataSource.getConfirmRemove(),
             doubleColumnDisplay = dataSource.getDoubleColumnDisplay()
         )
@@ -488,6 +494,7 @@ class MainViewModel(
                         groups = groups,
                         selectedGroupId = selectedGroup,
                         selectedGuid = dataSource.getSelectServer(),
+                        selectedServerName = selectedServerName(),
                     )
                 }
                 groups.forEach { mutableServerGroupState(it.id) }
@@ -792,11 +799,18 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         dataSource.setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid) }
+        _uiState.update {
+            it.copy(selectedGuid = guid, selectedServerName = selectedServerName(guid))
+        }
     }
 
     fun refreshSelectedGuid() {
-        _uiState.update { it.copy(selectedGuid = dataSource.getSelectServer()) }
+        _uiState.update {
+            it.copy(
+                selectedGuid = dataSource.getSelectServer(),
+                selectedServerName = selectedServerName(),
+            )
+        }
     }
 
     fun removeServerAndRefresh(guid: String) {

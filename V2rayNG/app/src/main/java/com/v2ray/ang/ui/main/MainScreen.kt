@@ -222,6 +222,7 @@ fun MainScreen(
                         mainViewModel = mainViewModel,
                         groupId = uiState.selectedGroupId,
                         selectedGuid = selectedGuid,
+                        selectedServerName = uiState.selectedServerName,
                         isRunning = isRunning,
                         statusText = displayText,
                         onAction = onAction

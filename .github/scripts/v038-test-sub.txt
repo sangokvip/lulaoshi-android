@@ -1,0 +1,2 @@
+vless://00000000-0000-0000-0000-000000000001@example.com:443?encryption=none&security=tls&sni=example.com&type=tcp#%E5%89%A9%E4%BD%99%E6%B5%81%E9%87%8F%EF%BC%9A9.99%20GB
+vless://00000000-0000-0000-0000-000000000002@example.com:443?encryption=none&security=tls&sni=example.com&type=tcp#%E6%B5%8B%E8%AF%95%E8%8A%82%E7%82%B9v038

@@ -56,10 +56,10 @@ if tap_text "不允许" || tap_text "拒绝" || tap_text "确定" || tap_text "�
 fi
 
 
-# 1b) Inject test nodes via ACTION_SEND with a base64 batch config
+# 1b) Inject test nodes via ACTION_SEND with plain config links
 # (local parse, no emulator network needed).
 python3 - <<'PYEOF'
-import base64, urllib.parse
+import shlex, subprocess, urllib.parse
 nodes = []
 for i, name in enumerate(["🍎 苹果 · 日本", "🍌 香蕉 · 美国", "🍇 葡萄 · 新加坡", "🍑 桃子 · 香港", "🍓 草莓 · 台湾"]):
     uuid = f"00000000-0000-4000-8000-00000000000{i+1}"
@@ -67,11 +67,12 @@ for i, name in enumerate(["🍎 苹果 · 日本", "🍌 香蕉 · 美国", "�
             f"&sni=example{i+1}.invalid&type=ws&host=example{i+1}.invalid&path=%2Fws"
             f"#{urllib.parse.quote(name)}")
     nodes.append(link)
-open('/tmp/nodes.b64', 'w').write(base64.urlsafe_b64encode("\n".join(nodes).encode()).decode())
-print("test nodes written")
+text = "\n".join(nodes)
+cmd = ("am start -a android.intent.action.SEND -t text/plain "
+       "--es android.intent.extra.TEXT " + shlex.quote(text) +
+       " -n cc.lulaoshi.app/com.v2ray.ang.ui.UrlSchemeActivity")
+print(subprocess.run(["adb", "shell", cmd], capture_output=True, text=True).stdout)
 PYEOF
-B64=$(cat /tmp/nodes.b64)
-adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$B64" -n cc.lulaoshi.app/com.v2ray.ang.ui.UrlSchemeActivity || true
 sleep 8
 dump_last
 tap_text "苹果" || true
@@ -79,7 +80,6 @@ sleep 2
 shot 04-main-nodes
 dump_last
 adb logcat -d > screenshots/logcat.txt 2>/dev/null || true
-grep -iE 'v2ray|ang|import' screenshots/logcat.txt | tail -40 || true
 
 # 2) Navigation drawer: tap the hamburger. (Edge swipe triggers the
 # system back gesture and exits the app, so don't swipe.)

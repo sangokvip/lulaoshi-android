@@ -46,7 +46,15 @@ tap_text() {
 import re, subprocess, sys
 target = sys.argv[1]
 xml = open('screenshots/last.xml', encoding='utf-8', errors='ignore').read()
-for m in re.finditer(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+for m in re.finditer(r'<node[^>]*>', xml):
+    node = m.group(0)
+    t = re.search(r'text="([^"]*)"', node)
+    d = re.search(r'content-desc="([^"]*)"', node)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if not b:
+        continue
+    label = (t.group(1) if t and t.group(1) else (d.group(1) if d else ''))
+    m = type('M', (), {'group': lambda self, i, label=label, b=b: label if i == 1 else b.group(i - 1)})()
     if target in m.group(1):
         x = (int(m.group(2)) + int(m.group(4))) // 2
         y = (int(m.group(3)) + int(m.group(5))) // 2
@@ -62,7 +70,15 @@ tap_exact_text() {
 import re, subprocess, sys
 target = sys.argv[1]
 xml = open('screenshots/last.xml', encoding='utf-8', errors='ignore').read()
-for m in re.finditer(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+for m in re.finditer(r'<node[^>]*>', xml):
+    node = m.group(0)
+    t = re.search(r'text="([^"]*)"', node)
+    d = re.search(r'content-desc="([^"]*)"', node)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if not b:
+        continue
+    label = (t.group(1) if t and t.group(1) else (d.group(1) if d else ''))
+    m = type('M', (), {'group': lambda self, i, label=label, b=b: label if i == 1 else b.group(i - 1)})()
     if m.group(1) == target:
         x = (int(m.group(2)) + int(m.group(4))) // 2
         y = (int(m.group(3)) + int(m.group(5))) // 2
@@ -114,7 +130,15 @@ import re, subprocess, sys
 target = sys.argv[1]
 xml = open('screenshots/last.xml', encoding='utf-8', errors='ignore').read()
 nodes = []
-for m in re.finditer(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+for m in re.finditer(r'<node[^>]*>', xml):
+    node = m.group(0)
+    t = re.search(r'text="([^"]*)"', node)
+    d = re.search(r'content-desc="([^"]*)"', node)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if not b:
+        continue
+    label = (t.group(1) if t and t.group(1) else (d.group(1) if d else ''))
+    m = type('M', (), {'group': lambda self, i, label=label, b=b: label if i == 1 else b.group(i - 1)})()
     nodes.append((m.group(1), (int(m.group(2))+int(m.group(4)))//2, (int(m.group(3))+int(m.group(5)))//2))
 rows = [n for n in nodes if target in n[0]]
 dels = [n for n in nodes if n[0] in ('删除', 'Delete')]

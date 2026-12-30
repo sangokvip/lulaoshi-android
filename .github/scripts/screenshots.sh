@@ -18,8 +18,8 @@ echo "APK: $APK"
 adb install -r "$APK" || exit 1
 adb shell dumpsys package cc.lulaoshi.app | grep -iE "versionName|versionCode" | head -3 > screenshots/package-info.txt || true
 cat screenshots/package-info.txt
-if ! grep -q "0.3.3" screenshots/package-info.txt; then
-  echo "APK is not v0.3.3, skipping v033 checks" | tee screenshots/skipped.txt
+if ! grep -q "0.3.4" screenshots/package-info.txt; then
+  echo "APK is not v0.3.4, skipping v033 checks" | tee screenshots/skipped.txt
   exit 0
 fi
 
@@ -50,15 +50,20 @@ sys.exit(1)
 PYEOF
 }
 has_text() { grep -q "$1" screenshots/last.xml; }
+dismiss_anr() {
+  dump_last
+  if has_text "isn't responding"; then tap_text "Wait" || true; sleep 2; dump_last; fi
+}
 
+# True fresh install: the cached AVD keeps app data between runs.
+adb shell pm clear cc.lulaoshi.app || true
 # Fixed CI device identity (see header) + notification permission.
 adb shell settings put secure android_id 1a2b3c4d5e6f7081 || true
 adb shell pm grant cc.lulaoshi.app android.permission.POST_NOTIFICATIONS || true
 adb logcat -c || true
 adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity
-sleep 15
-dump_last; tap_text "Wait" || true; sleep 1
-dump_last
+sleep 20
+dismiss_anr
 
 if [ "$MODE" = "force" ]; then
   shot 01-force-update
@@ -95,7 +100,7 @@ else
     || echo "WELCOME NOT FOUND" > screenshots/v033-trial.txt
   tap_text "知道了" || true
   sleep 4
-  dump_last; tap_text "Wait" || true; sleep 1
+  dismiss_anr
   shot 02-nodes
   dump_last
   cp screenshots/last.xml screenshots/v033-nodes.xml || true
@@ -125,6 +130,7 @@ else
   sleep 3
 
   # Settings tab: claim-50G button at top.
+  dismiss_anr
   adb shell input tap 900 2250
   sleep 3
   shot 04-settings-claim50g
@@ -148,7 +154,7 @@ else
   sleep 4
 
   # About page via drawer: claim button there too.
-  dump_last
+  dismiss_anr
   tap_text "打开导航菜单" || tap_text "菜单" || adb shell input tap 75 213
   sleep 2
   dump_last

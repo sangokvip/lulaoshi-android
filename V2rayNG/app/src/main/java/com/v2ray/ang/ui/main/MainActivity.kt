@@ -105,17 +105,25 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private var clipboardPromptText by mutableStateOf<String?>(null)
 
-    // Startup prompts (v0.3.3): 1G trial welcome + update/forced-update.
-    // Rendered one at a time, forced update first.
-    private var trialWelcomeClaimUrl by mutableStateOf<String?>(null)
-    private var updatePrompt by mutableStateOf<CheckUpdateResult?>(null)
     private var updateDownloading by mutableStateOf(false)
 
     companion object {
+        // Startup prompts (v0.3.3): 1G trial welcome + update/forced-update.
+        // Rendered one at a time, forced update first. State and the check
+        // coroutine live at process level: a first-run activity recreation
+        // (locale/theme migration) must not cancel the trial import or lose
+        // the welcome prompt.
+        var trialWelcomeClaimUrl by mutableStateOf<String?>(null)
+        var updatePrompt by mutableStateOf<CheckUpdateResult?>(null)
+
         // Process-wide throttle so returning to the app refreshes the
         // device registry / update state without spamming on every resume.
         private var lastStartupCheckAt = 0L
         private const val STARTUP_CHECK_INTERVAL_MS = 15 * 60 * 1000L
+        private val startupScope =
+            kotlinx.coroutines.CoroutineScope(
+                kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
+            )
     }
 
     override fun onResume() {
@@ -135,7 +143,7 @@ class MainActivity : HelperBaseComponentActivity() {
         val now = System.currentTimeMillis()
         if (now - lastStartupCheckAt < STARTUP_CHECK_INTERVAL_MS) return
         lastStartupCheckAt = now
-        lifecycleScope.launch(Dispatchers.IO) {
+        startupScope.launch {
             try {
                 val hadSubscription = MmkvManager.decodeSubscriptions().isNotEmpty()
                 val trialImported = MmkvManager.decodeSettingsBool(
@@ -162,7 +170,7 @@ class MainActivity : HelperBaseComponentActivity() {
                         // Rate limited / already spent with no subscription
                         // to show: tell the (empty-state) user why, once
                         // per launch, instead of leaving a silent dead end.
-                        withContext(Dispatchers.Main) { toast(trial.message, true) }
+                        withContext(Dispatchers.Main) { applicationContext.toast(trial.message, true) }
                     }
                 }
             } catch (e: Exception) {

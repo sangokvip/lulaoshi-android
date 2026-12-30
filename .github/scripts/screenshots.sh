@@ -96,13 +96,13 @@ adb logcat -d > screenshots/logcat.txt 2>/dev/null || true
 
 # 2) Bottom tabs: Settings, then back, then Subscriptions, then back
 dump_last
-tap_text "设置" || true
+adb shell input tap 900 2250
 sleep 3
 shot 05-settings
 adb shell input keyevent 4
 sleep 2
 dump_last
-tap_text "订阅" || true
+adb shell input tap 540 2250
 sleep 3
 shot 06-subscriptions
 adb shell input keyevent 4
@@ -124,5 +124,12 @@ else
   echo "About entry not found in drawer; see 02-drawer.png/xml"
 fi
 
+# Launcher label check + home screen
+adb shell dumpsys package cc.lulaoshi.app | grep -iE "versionName|versionCode" | head -3 > screenshots/package-info.txt || true
+adb shell input keyevent 3
+sleep 2
+adb shell input swipe 540 1800 540 700 300
+sleep 2
+shot 07-launcher
 pkill -f 'http.server 8765' || true
 ls -l screenshots/

@@ -35,6 +35,13 @@ jobs:
         run-id: ${{ inputs.run_id || '52679798455' }}
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
+    - name: Check launcher label
+      run: |
+        AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 2>/dev/null | tail -1 || ls $ANDROID_HOME/build-tools/*/aapt | tail -1)
+        mkdir -p screenshots
+        $AAPT dump badging apk/*.apk 2>/dev/null | grep -E "package:|application-label:" > screenshots/launcher-label.txt || true
+        cat screenshots/launcher-label.txt
+
     - name: Enable KVM
       run: |
         echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

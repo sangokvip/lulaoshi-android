@@ -39,19 +39,23 @@ dump_last() {
   adb pull /sdcard/ui.xml screenshots/last.xml >/dev/null 2>&1
 }
 
-# 1) Main screen
+# System dark mode ON: v0.3.0 must stay light brand palette anyway.
+adb shell cmd uimode night yes || adb shell settings put secure ui_night_mode 2 || true
+sleep 2
+
+# 1) Main screen (empty state)
 adb shell pm grant cc.lulaoshi.app android.permission.POST_NOTIFICATIONS || true
 adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity
 sleep 10
 adb shell dumpsys activity activities | grep -m1 -i "topResumedActivity\|ResumedActivity" || true
-shot 01-main
+shot 01-main-empty
 dump_last
 
 # Dismiss a possible first-run dialog (e.g. notification permission) by
 # tapping a neutral button if present, then re-shoot the main screen.
 if tap_text "不允许" || tap_text "拒绝" || tap_text "确定" || tap_text "知道了"; then
   sleep 2
-  shot 01-main
+  shot 01-main-empty
   dump_last
 fi
 
@@ -90,8 +94,21 @@ shot 04-main-nodes
 dump_last
 adb logcat -d > screenshots/logcat.txt 2>/dev/null || true
 
-# 2) Navigation drawer: tap the hamburger. (Edge swipe triggers the
-# system back gesture and exits the app, so don't swipe.)
+# 2) Bottom tabs: Settings, then back, then Subscriptions, then back
+dump_last
+tap_text "设置" || true
+sleep 3
+shot 05-settings
+adb shell input keyevent 4
+sleep 2
+dump_last
+tap_text "订阅" || true
+sleep 3
+shot 06-subscriptions
+adb shell input keyevent 4
+sleep 2
+
+# 3) Navigation drawer: tap the hamburger.
 dump_last
 tap_text "打开导航菜单" || tap_text "菜单" || adb shell input tap 75 213
 sleep 2
@@ -99,7 +116,7 @@ dump_last
 shot 02-drawer
 dump_last
 
-# 3) About page via the drawer entry
+# 4) About page via the drawer entry
 if tap_text "关于"; then
   sleep 3
   shot 03-about

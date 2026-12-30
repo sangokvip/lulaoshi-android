@@ -566,6 +566,11 @@
     <string name="tab_servers">节点</string>
     <string name="tab_subscriptions">订阅</string>
     <string name="tab_settings">设置</string>
+    <string name="clipboard_import_title">导入剪贴板内容？</string>
+    <string name="clipboard_import_message">检测到剪贴板里有节点或订阅链接，现在导入吗？</string>
+    <string name="clipboard_import_confirm">导入</string>
+    <string name="update_downloading">正在下载更新…</string>
+    <string name="update_install_hint">如果系统询问，请允许本应用安装。</string>
     <string name="brand_slogan">露老师宠你</string>
     <string name="empty_no_servers_title">还没有节点</string>
     <string name="empty_no_servers_hint">点右上角 + 导入订阅，选个节点就能连接啦。</string>

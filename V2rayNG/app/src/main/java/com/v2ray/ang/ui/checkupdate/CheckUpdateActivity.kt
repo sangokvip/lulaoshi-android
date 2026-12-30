@@ -1,6 +1,10 @@
 package com.v2ray.ang.ui.checkupdate
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,6 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -32,6 +40,12 @@ import com.v2ray.ang.ui.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.compose.VersionInfoBlock
 import com.v2ray.ang.ui.compose.verticalScrollbar
 import com.v2ray.ang.util.Utils
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.URL
 
 class CheckUpdateActivity : BaseComponentActivity() {
 
@@ -61,6 +75,48 @@ fun CheckUpdateScreen(
     val checkPreRelease by viewModel.checkPreRelease.collectAsStateWithLifecycle()
     val showUpdateDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
     val updateResult by viewModel.updateResult.collectAsStateWithLifecycle()
+
+    var downloading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun downloadAndInstall(url: String) {
+        if (downloading) return
+        downloading = true
+        scope.launch {
+            try {
+                val apk = withContext(Dispatchers.IO) {
+                    val file = File(context.cacheDir, "lulaoshi-update.apk")
+                    URL(url).openStream().use { input ->
+                        file.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    file
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    !context.packageManager.canRequestPackageInstalls()
+                ) {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + context.packageName)
+                        )
+                    )
+                }
+                val uri = FileProvider.getUriForFile(
+                    context, context.packageName + ".cache", apk
+                )
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                )
+            } catch (e: Exception) {
+                Utils.openUri(context, url)
+            } finally {
+                downloading = false
+            }
+        }
+    }
 
     val libVersion = CoreNativeManager.getLibVersion()
     val versionText = "v${BuildConfig.VERSION_NAME} ($libVersion)"
@@ -113,11 +169,18 @@ fun CheckUpdateScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.dismissUpdateDialog()
-                    result.downloadUrl?.let { Utils.openUri(context, it) }
-                }) {
-                    Text(stringResource(R.string.update_now))
+                TextButton(
+                    onClick = {
+                        viewModel.dismissUpdateDialog()
+                        result.downloadUrl?.let { downloadAndInstall(it) }
+                    },
+                    enabled = !downloading
+                ) {
+                    Text(
+                        stringResource(
+                            if (downloading) R.string.update_downloading else R.string.update_now
+                        )
+                    )
                 }
             },
             dismissButton = {

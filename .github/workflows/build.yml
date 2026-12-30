@@ -90,6 +90,25 @@ jobs:
         set -o pipefail
         ./gradlew assemblePlaystoreDebug 2>&1 | tee /tmp/build.log || { grep -E '^e: |error:' /tmp/build.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done; exit 1; }
 
+    # Fixed release signing when secrets are configured (keystore base64 +
+    # passwords). Without secrets the debug-signed APK is uploaded as-is and
+    # signed with the same fixed keystore on the release host instead.
+    - name: Sign APKs with fixed keystore (if secrets set)
+      env:
+        KEYSTORE_BASE64: ${{ secrets.LULAOSHI_KEYSTORE_BASE64 }}
+        KEYSTORE_PASSWORD: ${{ secrets.LULAOSHI_KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.LULAOSHI_KEY_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.LULAOSHI_KEY_PASSWORD }}
+      run: |
+        if [ -z "$KEYSTORE_BASE64" ]; then echo "no signing secrets, skip"; exit 0; fi
+        echo "$KEYSTORE_BASE64" | base64 -d > /tmp/lulaoshi.keystore
+        APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+        for apk in $(find ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/debug -name '*.apk'); do
+          $APKSIGNER sign --ks /tmp/lulaoshi.keystore --ks-pass env:KEYSTORE_PASSWORD             --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD "$apk"
+          $APKSIGNER verify "$apk"
+        done
+        rm -f /tmp/lulaoshi.keystore
+
     - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@v7
       if: ${{ success() }}

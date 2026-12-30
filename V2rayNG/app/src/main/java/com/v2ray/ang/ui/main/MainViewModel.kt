@@ -214,7 +214,7 @@ class MainViewModel(
         mutableServerGroupState(request.groupId).update { current ->
             current.copy(
                 servers = applyTestDelayResults(current.servers, updates),
-                rows = applyTestDelayResultsToRows(current.rows, updates),
+                rows = sortRowsByPing(applyTestDelayResultsToRows(current.rows, updates)),
             )
         }
     }
@@ -398,6 +398,12 @@ class MainViewModel(
         )
     }
 
+    // Default: lowest ping first; untested (0) and failed (<0) go last.
+    // Toggle lives in subscription settings (auto sort after testing).
+    private fun sortRowsByPing(rows: List<ServerRowUiModel>): List<ServerRowUiModel> =
+        if (!dataSource.isSortByPingEnabled()) rows
+        else rows.sortedBy { if (it.testDelayMillis <= 0L) Long.MAX_VALUE else it.testDelayMillis }
+
     private fun buildServerRows(groupId: String, servers: List<ServersCache>): List<ServerRowUiModel> {
         val subscriptionRemarks = if (groupId.isEmpty()) {
             servers.asSequence()
@@ -410,12 +416,13 @@ class MainViewModel(
         } else {
             emptyMap()
         }
-        return servers.map { server ->
+        val rows = servers.map { server ->
             buildServerRowUiModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty()
             )
         }
+        return sortRowsByPing(rows)
     }
 
     fun getSubscriptions(): List<SubscriptionCache> = dataSource.getSubscriptions()

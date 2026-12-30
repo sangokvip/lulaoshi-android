@@ -569,6 +569,11 @@
     <string name="tab_servers">Servers</string>
     <string name="tab_subscriptions">Subscriptions</string>
     <string name="tab_settings">Settings</string>
+    <string name="clipboard_import_title">Import from clipboard?</string>
+    <string name="clipboard_import_message">A server or subscription link was found in your clipboard. Import it now?</string>
+    <string name="clipboard_import_confirm">Import</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_install_hint">Allow installing from this app if Android asks.</string>
     <string name="brand_slogan">Lulaoshi loves you</string>
     <string name="empty_no_servers_title">No servers yet</string>
     <string name="empty_no_servers_hint">Tap + at the top right to import your subscription, then pick a server and connect.</string>

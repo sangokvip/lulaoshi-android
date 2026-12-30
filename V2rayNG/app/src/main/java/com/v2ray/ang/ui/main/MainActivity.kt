@@ -8,7 +8,14 @@ import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
@@ -52,6 +59,7 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
 
 class MainActivity : HelperBaseComponentActivity() {
 
@@ -91,6 +99,40 @@ class MainActivity : HelperBaseComponentActivity() {
             if (restartService) LauncherManager.restartService(this)
         }
 
+    private var clipboardPromptText by mutableStateOf<String?>(null)
+
+    override fun onResume() {
+        super.onResume()
+        checkClipboardForImport()
+    }
+
+    // Shadowrocket-style: copied server/subscription link prompts on open.
+    // Same content is only prompted once (hash remembered either way).
+    private fun checkClipboardForImport() {
+        if (clipboardPromptText != null) return
+        val text = try { Utils.getClipboard(this) } catch (e: Exception) { "" }
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || trimmed.length > 20000) return
+        val linkPattern = Regex(
+            "(?im)^\s*(vmess|vless|trojan|ss|ssr|socks|socks5|wireguard|wg|hysteria2|hy2|tuic)://\S+"
+        )
+        val isSubUrl = trimmed.lines().any { Utils.isValidSubUrl(it.trim()) }
+        if (!linkPattern.containsMatchIn(trimmed) && !isSubUrl) return
+        val hash = MessageDigest.getInstance("SHA-256")
+            .digest(trimmed.toByteArray()).joinToString("") { "%02x".format(it) }
+        if (hash == MmkvManager.decodeSettingsString(AppConfig.PREF_CLIPBOARD_IMPORT_HASH, "")) return
+        clipboardPromptText = trimmed
+    }
+
+    private fun dismissClipboardPrompt(import: Boolean) {
+        val text = clipboardPromptText ?: return
+        clipboardPromptText = null
+        val hash = MessageDigest.getInstance("SHA-256")
+            .digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        MmkvManager.encodeSettings(AppConfig.PREF_CLIPBOARD_IMPORT_HASH, hash)
+        if (import) mainViewModel.onAction(MainAction.ImportBatchConfig(text))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mainViewModel.onAction(MainAction.Initialize)
@@ -101,6 +143,23 @@ class MainActivity : HelperBaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         BackHandler { moveTaskToBack(false) }
+        if (clipboardPromptText != null) {
+            AlertDialog(
+                onDismissRequest = { dismissClipboardPrompt(false) },
+                title = { Text(stringResource(R.string.clipboard_import_title)) },
+                text = { Text(stringResource(R.string.clipboard_import_message)) },
+                confirmButton = {
+                    TextButton(onClick = { dismissClipboardPrompt(true) }) {
+                        Text(stringResource(R.string.clipboard_import_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { dismissClipboardPrompt(false) }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+            )
+        }
         MainScreen(
             mainViewModel = mainViewModel,
             onAction = { action ->

@@ -74,6 +74,10 @@ cmd = ("am start -a android.intent.action.SEND -t text/plain "
 print(subprocess.run(["adb", "shell", cmd], capture_output=True, text=True).stdout)
 PYEOF
 sleep 8
+adb shell am force-stop cc.lulaoshi.app || true
+sleep 2
+adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity || true
+sleep 6
 dump_last
 tap_text "苹果" || true
 sleep 2

@@ -56,13 +56,28 @@ dismiss_anr() {
 }
 
 # True fresh install: the cached AVD keeps app data between runs.
-adb shell pm clear cc.lulaoshi.app || true
+adb shell pm clear cc.lulaoshi.app | tee screenshots/pm-clear.txt || true
+adb shell run-as cc.lulaoshi.app ls files/ > screenshots/after-clear-files.txt 2>&1 || true
+cat screenshots/pm-clear.txt screenshots/after-clear-files.txt
 # Fixed CI device identity (see header) + notification permission.
 adb shell settings put secure android_id 1a2b3c4d5e6f7081 || true
 adb shell pm grant cc.lulaoshi.app android.permission.POST_NOTIFICATIONS || true
 adb logcat -c || true
 adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity
-sleep 20
+# Trial register + subscription fetch can take a while (multi-domain
+# failover timeouts); poll for the welcome dialog / nodes up to ~90s.
+for i in $(seq 1 18); do
+  sleep 5
+  dump_last
+  if has_text "已送你 1G" || has_text "请更新 LusVPN" || has_text "稍后"; then
+    echo "prompt after $((i*5))s" | tee screenshots/wait-prompt.txt
+    break
+  fi
+  if ! has_text "还没有节点"; then
+    echo "nodes after $((i*5))s" | tee screenshots/wait-prompt.txt
+    break
+  fi
+done
 dismiss_anr
 
 if [ "$MODE" = "force" ]; then
@@ -173,6 +188,15 @@ adb exec-out run-as cc.lulaoshi.app sh -c 'cat files/mmkv/* 2>/dev/null' 2>/dev/
   | sed -E 's/claim50g_[a-f0-9]+/claim50g_<device-code-redacted>/' \
   > screenshots/v033-stored-claim-url.txt || true
 cat screenshots/v033-stored-claim-url.txt || true
+# MMKV diagnostics (redacted): subscription host/remarks + trial flags.
+adb exec-out run-as cc.lulaoshi.app sh -c 'cat files/mmkv/* 2>/dev/null' 2>/dev/null \
+  | grep -aoE 'https://[a-z0-9.-]+/sub/REDACTED|pref_device_trial_imported|pref_claim50g_url|露老师订阅' \
+  | sort | uniq -c > screenshots/v033-mmkv-diag.txt || true
+adb exec-out run-as cc.lulaoshi.app sh -c 'cat files/mmkv/* 2>/dev/null' 2>/dev/null \
+  | sed -E 's#/sub/[A-Za-z0-9-]+#/sub/REDACTED#g; s/claim50g_[a-f0-9]+/claim50g_REDACTED/g' \
+  | grep -aoE 'https://[a-z0-9.-]+/sub/REDACTED' | sort | uniq -c \
+  >> screenshots/v033-mmkv-diag.txt || true
+cat screenshots/v033-mmkv-diag.txt || true
 adb logcat -d 2>/dev/null | grep -E "LulaoshiTrial|LulaoshiUpdate" | tail -20 \
   > screenshots/v033-log-lines.txt || true
 cat screenshots/v033-log-lines.txt || true

@@ -67,7 +67,7 @@ for i, name in enumerate(["🍎 苹果 · 日本", "🍌 香蕉 · 美国", "�
             f"&sni=example{i+1}.invalid&type=ws&host=example{i+1}.invalid&path=%2Fws"
             f"#{urllib.parse.quote(name)}")
     nodes.append(link)
-open('/tmp/nodes.b64', 'w').write(base64.b64encode("\n".join(nodes).encode()).decode())
+open('/tmp/nodes.b64', 'w').write(base64.urlsafe_b64encode("\n".join(nodes).encode()).decode())
 print("test nodes written")
 PYEOF
 B64=$(cat /tmp/nodes.b64)

@@ -26,9 +26,10 @@ class UrlSchemeActivity : BaseComponentActivity() {
             intent.apply {
                 if (action == Intent.ACTION_SEND) {
                     if ("text/plain" == type) {
-                        intent.getStringExtra(Intent.EXTRA_TEXT)?.let {
-                            parseUri(it, null)
-                        }
+                        parseUri(intent.getStringExtra(Intent.EXTRA_TEXT), null)
+                    } else {
+                        startActivity(Intent(this@UrlSchemeActivity, MainActivity::class.java))
+                        finish()
                     }
                 } else if (action == Intent.ACTION_VIEW) {
                     when (data?.host) {
@@ -46,13 +47,15 @@ class UrlSchemeActivity : BaseComponentActivity() {
 
                         else -> {
                             toastError(R.string.toast_failure)
+                            startActivity(Intent(this@UrlSchemeActivity, MainActivity::class.java))
+                            finish()
                         }
                     }
                 }
             }
 
-            startActivity(Intent(this, MainActivity::class.java))
-            finish()
+            // Navigation happens in parseUri after the import completes;
+            // finishing here would cancel lifecycleScope and kill the import.
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Error processing URL scheme", e)
         }
@@ -64,11 +67,17 @@ class UrlSchemeActivity : BaseComponentActivity() {
 
     private fun parseUri(uriString: String?, fragment: String?) {
         if (uriString.isNullOrEmpty()) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
             return
         }
         LogUtil.i(AppConfig.TAG, uriString)
 
-        var decodedUrl = URLDecoder.decode(uriString, "UTF-8")
+        var decodedUrl = try {
+            URLDecoder.decode(uriString, "UTF-8")
+        } catch (e: Exception) {
+            uriString
+        }
         val uri = Uri.parse(decodedUrl)
         if (uri != null) {
             if (uri.fragment.isNullOrEmpty() && !fragment.isNullOrEmpty()) {
@@ -83,6 +92,8 @@ class UrlSchemeActivity : BaseComponentActivity() {
                     } else {
                         toast(R.string.import_subscription_failure)
                     }
+                    startActivity(Intent(this@UrlSchemeActivity, MainActivity::class.java))
+                    finish()
                 }
             }
         }

@@ -55,16 +55,12 @@ if tap_text "不允许" || tap_text "拒绝" || tap_text "确定" || tap_text "�
   dump_last
 fi
 
-# 2) Navigation drawer: swipe in from the left edge, fall back to tapping
-# the hamburger (content-desc usually contains 菜单 / navigation).
-adb shell input swipe 0 1200 800 1200 300
+# 2) Navigation drawer: tap the hamburger. (Edge swipe triggers the
+# system back gesture and exits the app, so don't swipe.)
+dump_last
+tap_text "打开导航菜单" || tap_text "菜单" || adb shell input tap 75 213
 sleep 2
 dump_last
-if ! grep -q '关于' screenshots/last.xml; then
-  tap_text "菜单" || tap_text "navigation" || adb shell input tap 70 150
-  sleep 2
-  dump_last
-fi
 shot 02-drawer
 dump_last
 

@@ -40,8 +40,10 @@ dump_last() {
 }
 
 # 1) Main screen
-adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.MainActivity
+adb shell pm grant cc.lulaoshi.app android.permission.POST_NOTIFICATIONS || true
+adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity
 sleep 10
+adb shell dumpsys activity activities | grep -m1 -i "topResumedActivity\|ResumedActivity" || true
 shot 01-main
 dump_last
 

@@ -85,6 +85,14 @@ jobs:
         distribution: 'temurin'
         java-version: '21'
 
+    - name: Run unit tests
+      run: |
+        cd ${{ github.workspace }}/V2rayNG
+        echo "sdk.dir=${ANDROID_HOME}" > local.properties
+        chmod 755 gradlew
+        set -o pipefail
+        ./gradlew :app:testPlaystoreDebugUnitTest 2>&1 | tee /tmp/test.log || { grep -E 'FAILED|error:' /tmp/test.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done; exit 1; }
+
     - name: Build debug APK
       run: |
         cd ${{ github.workspace }}/V2rayNG

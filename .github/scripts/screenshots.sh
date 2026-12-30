@@ -57,6 +57,22 @@ print(f'NOT FOUND: {target!r}')
 sys.exit(1)
 PYEOF
 }
+tap_exact_text() {
+  python3 - "$1" <<'PYEOF'
+import re, subprocess, sys
+target = sys.argv[1]
+xml = open('screenshots/last.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+    if m.group(1) == target:
+        x = (int(m.group(2)) + int(m.group(4))) // 2
+        y = (int(m.group(3)) + int(m.group(5))) // 2
+        print(f'tap exact {target!r} at {x},{y}')
+        subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+        sys.exit(0)
+print(f'NOT FOUND exact: {target!r}')
+sys.exit(1)
+PYEOF
+}
 has_text() { grep -q "$1" screenshots/last.xml; }
 dismiss_anr() {
   # Launcher/app ANR dialogs can reappear; keep tapping Wait until
@@ -278,7 +294,7 @@ elif [ "$MODE" = "v038" ]; then
   shot 02-nodes-selected
   assert_lacks "no-empty-card-after-trial" "还没有节点"
   assert_has "trial-group-visible" "@Lusvpnbot_bot 宠你"
-  assert_has "trial-nodes-visible" "T226-"
+  assert_has "trial-nodes-visible" "西瓜-00"
 
   # 2) One-tap import of a second (public test) subscription: main
   #    screen must land on the new group with the first usable node
@@ -302,10 +318,16 @@ elif [ "$MODE" = "v038" ]; then
   assert_lacks "no-empty-card-after-import" "还没有节点"
 
   # 3) Delete the trial group, then restore it from Settings.
-  adb shell input tap 540 2250   # 订阅 tab
-  sleep 3
-  dump_last
-  tap_delete_for_text "@Lusvpnbot_bot 宠你" || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
+  dismiss_anr
+  dump_last; tap_exact_text "订阅" || adb shell input tap 540 2250   # 订阅 tab
+  sleep 4
+  dismiss_anr
+  cp screenshots/last.xml screenshots/03b-subscriptions.xml || true
+  tap_delete_for_text "@Lusvpnbot_bot 宠你" > screenshots/delete-tap.txt 2>&1 \
+    || { sleep 3; dump_last; cp screenshots/last.xml screenshots/03b-subscriptions.xml || true; \
+         tap_delete_for_text "@Lusvpnbot_bot 宠你" >> screenshots/delete-tap.txt 2>&1; } \
+    || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
+  cat screenshots/delete-tap.txt
   sleep 3
   dump_last
   # confirmRemove is off by default; only confirm if the dialog is shown
@@ -338,7 +360,7 @@ elif [ "$MODE" = "v038" ]; then
   shot 05-restored-main
   assert_has "trial-group-back" "@Lusvpnbot_bot 宠你"
   assert_lacks "no-empty-card-after-restore" "还没有节点"
-  assert_has "nodes-after-restore" "T226-"
+  assert_has "nodes-after-restore" "西瓜-00"
   cat screenshots/v038-assert.txt
 else
   # ---- full ----

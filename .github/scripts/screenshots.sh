@@ -94,6 +94,60 @@ shot 04-main-nodes
 dump_last
 adb logcat -d > screenshots/logcat.txt 2>/dev/null || true
 
+
+# 1c) DNS regression test (v0.3.1): run a real VLESS+WS Xray server on the
+# runner host, connect the emulator to it, and verify DNS resolution works
+# through the VPN (local DNS on by default -> DoH via proxy over TCP).
+{
+  echo "=== DNS check start ==="
+  curl -sL -o /tmp/xray.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip &&   (cd /tmp && unzip -o -q xray.zip xray && chmod +x xray) && echo "xray downloaded"
+  cat > /tmp/xray-server.json <<'JSON'
+{"log":{"loglevel":"warning"},"inbounds":[{"port":18080,"listen":"0.0.0.0","protocol":"vless","settings":{"clients":[{"id":"11111111-2222-4333-8444-555555555555"}],"decryption":"none"},"streamSettings":{"network":"ws","wsSettings":{"path":"/ws"}}}],"outbounds":[{"protocol":"freedom","tag":"direct"}]}
+JSON
+  /tmp/xray run -c /tmp/xray-server.json > /tmp/xray-server.log 2>&1 &
+  echo $! > /tmp/xray.pid
+  sleep 3
+  python3 - <<'PYEOF'
+import shlex, subprocess, urllib.parse
+link = ("vless://11111111-2222-4333-8444-555555555555@10.0.2.2:18080"
+        "?encryption=none&security=none&type=ws&host=10.0.2.2&path=%2Fws#"
+        + urllib.parse.quote("DNS测试节点"))
+cmd = ("am start -a android.intent.action.SEND -t text/plain "
+       "--es android.intent.extra.TEXT " + shlex.quote(link) +
+       " -n cc.lulaoshi.app/com.v2ray.ang.ui.UrlSchemeActivity")
+print(subprocess.run(["adb", "shell", cmd], capture_output=True, text=True).stdout)
+PYEOF
+  sleep 6
+  adb shell am force-stop cc.lulaoshi.app || true
+  sleep 2
+  adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity || true
+  sleep 6
+  dump_last
+  tap_text "DNS测试节点" || true
+  sleep 2
+  # Tap the connect switch (top card, right side)
+  adb shell input tap 935 432 || true
+  sleep 4
+  dump_last
+  tap_text "确定" || tap_text "Allow" || tap_text "允许" || true
+  sleep 10
+  shot 08-dns-connected
+  dump_last
+  {
+    echo "--- ping google.com ---"
+    adb shell ping -c 2 -W 5 google.com || true
+    echo "--- ping www.baidu.com ---"
+    adb shell ping -c 2 -W 5 www.baidu.com || true
+    echo "--- xray server log tail ---"
+    tail -20 /tmp/xray-server.log || true
+  } > screenshots/dns-check.txt 2>&1
+  cat screenshots/dns-check.txt
+  adb shell input tap 935 432 || true
+  sleep 3
+  kill "$(cat /tmp/xray.pid)" || true
+  echo "=== DNS check end ==="
+} || echo "DNS check block failed (see log)"
+
 # 2) Bottom tabs: Settings, then back, then Subscriptions, then back
 dump_last
 adb shell input tap 900 2250

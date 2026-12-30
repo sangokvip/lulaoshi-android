@@ -78,6 +78,8 @@ tap_text "苹果" || true
 sleep 2
 shot 04-main-nodes
 dump_last
+adb logcat -d > screenshots/logcat.txt 2>/dev/null || true
+grep -iE 'v2ray|ang|import' screenshots/logcat.txt | tail -40 || true
 
 # 2) Navigation drawer: tap the hamburger. (Edge swipe triggers the
 # system back gesture and exits the app, so don't swipe.)

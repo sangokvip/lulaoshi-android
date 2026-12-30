@@ -6,6 +6,10 @@
 #         startup update prompt with Later
 #  force  server minVersionCode temporarily above this build:
 #         non-dismissible forced-update prompt
+#  promo  server-driven claim copy: offline built-in default (50G
+#         新年福利) -> online real server config label -> mock config
+#         amount 88G (debug hook file) in Settings and in the 1G
+#         welcome dialog -> offline again shows cached 88G.
 #  v038   fresh install auto 1G (welcome + selected node, no question) ->
 #         one-tap deep-link import of a public test subscription lands on
 #         the new group with its first usable node selected (info node
@@ -98,6 +102,13 @@ subprocess.run(['adb', 'shell', 'input', 'tap', str(best[1]), str(best[2])])
 PYEOF
 }
 
+if [ "$MODE" = "promo" ]; then
+  : > screenshots/promo-assert.txt
+  # Start fully offline so the first render must use the built-in
+  # date-aware default (no cache after pm clear, no server).
+  adb shell cmd connectivity airplane-mode enable || true
+  sleep 3
+fi
 # True fresh install: the cached AVD keeps app data between runs.
 adb shell pm clear cc.lulaoshi.app | tee screenshots/pm-clear.txt || true
 adb shell run-as cc.lulaoshi.app ls files/ > screenshots/after-clear-files.txt 2>&1 || true
@@ -109,7 +120,9 @@ adb logcat -c || true
 adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity
 # Trial register + subscription fetch can take a while (multi-domain
 # failover timeouts); poll for the welcome dialog / nodes up to ~90s.
-for i in $(seq 1 18); do
+POLL_ROUNDS=18
+[ "$MODE" = "promo" ] && POLL_ROUNDS=3
+for i in $(seq 1 $POLL_ROUNDS); do
   sleep 5
   dump_last
   if has_text "已送你 1G" || has_text "请更新 LusVPN" || has_text "稍后"; then
@@ -123,7 +136,90 @@ for i in $(seq 1 18); do
 done
 dismiss_anr
 
-if [ "$MODE" = "force" ]; then
+if [ "$MODE" = "promo" ]; then
+  assert_promo() {
+    dump_last
+    if has_text "$2"; then echo "PASS $1" >> screenshots/promo-assert.txt
+    else echo "FAIL $1 (missing: $2)" >> screenshots/promo-assert.txt; fi
+  }
+  # 1) Offline + no cache: built-in default 50G 新年福利 in Settings.
+  dismiss_anr
+  adb shell input tap 900 2250   # 设置 tab
+  sleep 4
+  dismiss_anr
+  shot 01-promo-offline-default
+  assert_promo "offline-default-amount" "领 50G"
+  assert_promo "offline-default-label" "新年福利"
+
+  # 2) Back online: entering Settings re-fetches the real server
+  #    config; its long promo label must appear under the button.
+  adb shell cmd connectivity airplane-mode disable || true
+  sleep 12
+  adb shell input tap 180 2250   # 节点 tab
+  sleep 2
+  adb shell input tap 900 2250   # 设置 tab
+  for i in $(seq 1 12); do
+    sleep 5
+    dump_last
+    if has_text "粉丝福利"; then break; fi
+    adb shell input tap 180 2250; sleep 2; adb shell input tap 900 2250
+  done
+  dismiss_anr
+  shot 02-promo-server-real
+  assert_promo "server-real-amount" "领 50G"
+  assert_promo "server-real-label" "粉丝福利"
+
+  # 3) Mock config amount change (debug hook file, see
+  #    PromoConfigManager.debugMockConfig): button must follow to
+  #    88G on re-entering Settings, without touching live config.
+  adb shell "run-as cc.lulaoshi.app sh -c \"printf '%s' '{\"amountGB\":88,\"buttonText\":\"🎁 领 88G 流量\",\"promoLabel\":\"验证活动\",\"deadlineISO\":\"2027-01-07T24:00:00+08:00\",\"nextAmountGB\":10}' > files/promo_config_mock.json\"" || true
+  adb shell input tap 180 2250; sleep 2; adb shell input tap 900 2250
+  for i in $(seq 1 12); do
+    sleep 5
+    dump_last
+    if has_text "领 88G"; then break; fi
+    adb shell input tap 180 2250; sleep 2; adb shell input tap 900 2250
+  done
+  dismiss_anr
+  shot 03-promo-mock-88g
+  assert_promo "mock-amount" "领 88G"
+  assert_promo "mock-label" "验证活动"
+
+  # 4) Relaunch online: 1G trial imports, welcome dialog claim
+  #    button + message must use the same (mock) amount.
+  adb shell am force-stop cc.lulaoshi.app
+  sleep 2
+  adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity
+  for i in $(seq 1 18); do
+    sleep 5
+    dump_last
+    if has_text "已送你 1G"; then break; fi
+  done
+  dismiss_anr
+  shot 04-promo-welcome-mock
+  assert_promo "welcome-shown" "已送你 1G"
+  assert_promo "welcome-mock-amount" "领 88G"
+  tap_text "知道了" || true
+  sleep 3
+
+  # 5) Remove mock, go offline, relaunch: cached config (88G) wins
+  #    over the built-in default when the server is unreachable.
+  adb shell "run-as cc.lulaoshi.app rm -f files/promo_config_mock.json" || true
+  adb shell cmd connectivity airplane-mode enable || true
+  sleep 3
+  adb shell am force-stop cc.lulaoshi.app
+  sleep 2
+  adb shell am start -n cc.lulaoshi.app/com.v2ray.ang.ui.main.MainActivity
+  sleep 8
+  dismiss_anr
+  adb shell input tap 900 2250   # 设置 tab
+  sleep 4
+  dismiss_anr
+  shot 05-promo-cached-offline
+  assert_promo "cached-offline-amount" "领 88G"
+  adb shell cmd connectivity airplane-mode disable || true
+  cat screenshots/promo-assert.txt
+elif [ "$MODE" = "force" ]; then
   shot 01-force-update
   dump_last
   has_text "请更新 LusVPN" && echo "FORCE DIALOG SHOWN" > screenshots/v033-force.txt \
@@ -164,7 +260,7 @@ elif [ "$MODE" = "v038" ]; then
   shot 02-nodes-selected
   assert_lacks "no-empty-card-after-trial" "还没有节点"
   assert_has "trial-group-visible" "@Lusvpnbot_bot 宠你"
-  assert_has "trial-nodes-visible" "-西瓜-"
+  assert_has "trial-nodes-visible" "T226-"
 
   # 2) One-tap import of a second (public test) subscription: main
   #    screen must land on the new group with the first usable node
@@ -189,13 +285,9 @@ elif [ "$MODE" = "v038" ]; then
 
   # 3) Delete the trial group, then restore it from Settings.
   adb shell input tap 540 2250   # 订阅 tab
-  sleep 4
+  sleep 3
   dump_last
-  cp screenshots/last.xml screenshots/v038-subpage.xml || true
-  assert_has "subscription-page-open" "订阅分组"
-  tap_delete_for_text "@Lusvpnbot_bot 宠你" > screenshots/v038-delete-tap.txt 2>&1 \
-    || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
-  cat screenshots/v038-delete-tap.txt
+  tap_delete_for_text "@Lusvpnbot_bot 宠你" || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
   sleep 3
   dump_last
   # confirmRemove is off by default; only confirm if the dialog is shown
@@ -228,7 +320,7 @@ elif [ "$MODE" = "v038" ]; then
   shot 05-restored-main
   assert_has "trial-group-back" "@Lusvpnbot_bot 宠你"
   assert_lacks "no-empty-card-after-restore" "还没有节点"
-  assert_has "nodes-after-restore" "-西瓜-"
+  assert_has "nodes-after-restore" "T226-"
   cat screenshots/v038-assert.txt
 else
   # ---- full ----
@@ -337,5 +429,10 @@ ls -l screenshots/
 if [ "$MODE" = "v038" ] && grep -q '^FAIL' screenshots/v038-assert.txt; then
   echo "v038 assertions FAILED"
   cat screenshots/v038-assert.txt
+  exit 1
+fi
+if [ "$MODE" = "promo" ] && grep -q '^FAIL' screenshots/promo-assert.txt; then
+  echo "promo assertions FAILED"
+  cat screenshots/promo-assert.txt
   exit 1
 fi

@@ -164,7 +164,7 @@ elif [ "$MODE" = "v038" ]; then
   shot 02-nodes-selected
   assert_lacks "no-empty-card-after-trial" "还没有节点"
   assert_has "trial-group-visible" "@Lusvpnbot_bot 宠你"
-  assert_has "trial-nodes-visible" "T226-"
+  assert_has "trial-nodes-visible" "-西瓜-"
 
   # 2) One-tap import of a second (public test) subscription: main
   #    screen must land on the new group with the first usable node
@@ -189,9 +189,13 @@ elif [ "$MODE" = "v038" ]; then
 
   # 3) Delete the trial group, then restore it from Settings.
   adb shell input tap 540 2250   # 订阅 tab
-  sleep 3
+  sleep 4
   dump_last
-  tap_delete_for_text "@Lusvpnbot_bot 宠你" || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
+  cp screenshots/last.xml screenshots/v038-subpage.xml || true
+  assert_has "subscription-page-open" "订阅分组"
+  tap_delete_for_text "@Lusvpnbot_bot 宠你" > screenshots/v038-delete-tap.txt 2>&1 \
+    || echo "FAIL delete-trial-tap" >> screenshots/v038-assert.txt
+  cat screenshots/v038-delete-tap.txt
   sleep 3
   dump_last
   # confirmRemove is off by default; only confirm if the dialog is shown
@@ -224,7 +228,7 @@ elif [ "$MODE" = "v038" ]; then
   shot 05-restored-main
   assert_has "trial-group-back" "@Lusvpnbot_bot 宠你"
   assert_lacks "no-empty-card-after-restore" "还没有节点"
-  assert_has "nodes-after-restore" "T226-"
+  assert_has "nodes-after-restore" "-西瓜-"
   cat screenshots/v038-assert.txt
 else
   # ---- full ----

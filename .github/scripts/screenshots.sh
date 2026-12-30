@@ -18,8 +18,8 @@ echo "APK: $APK"
 adb install -r "$APK" || exit 1
 adb shell dumpsys package cc.lulaoshi.app | grep -iE "versionName|versionCode" | head -3 > screenshots/package-info.txt || true
 cat screenshots/package-info.txt
-if ! grep -q "0.3.5" screenshots/package-info.txt; then
-  echo "APK is not v0.3.5, skipping v033 checks" | tee screenshots/skipped.txt
+if ! grep -q "0.3.6" screenshots/package-info.txt; then
+  echo "APK is not v0.3.6, skipping v033 checks" | tee screenshots/skipped.txt
   exit 0
 fi
 
@@ -109,10 +109,12 @@ elif [ "$MODE" = "update" ]; then
   shot 03-after-later
 else
   # ---- full ----
+  dismiss_anr
   shot 01-trial-welcome
   dump_last
   has_text "已送你 1G" && echo "WELCOME SHOWN" > screenshots/v033-trial.txt \
     || echo "WELCOME NOT FOUND" > screenshots/v033-trial.txt
+  dismiss_anr
   tap_text "知道了" || true
   sleep 4
   dismiss_anr

@@ -167,6 +167,34 @@ class MainActivity : HelperBaseComponentActivity() {
                             MmkvManager.encodeSettings(
                                 AppConfig.PREF_DEVICE_TRIAL_IMPORTED, true
                             )
+                            // Land the user on the trial group (not the
+                            // empty Default group) with a server selected,
+                            // so connecting is one tap after the welcome.
+                            val trialPath = try {
+                                java.net.URI(subUrl).path
+                            } catch (e: Exception) {
+                                null
+                            }
+                            val trialSub = MmkvManager.decodeSubscriptions()
+                                .firstOrNull {
+                                    it.subscription.url.isNotBlank() &&
+                                        try {
+                                            java.net.URI(it.subscription.url).path ==
+                                                trialPath
+                                        } catch (e: Exception) {
+                                            false
+                                        }
+                                }
+                            if (trialSub != null) {
+                                MmkvManager.encodeSettings(
+                                    AppConfig.CACHE_SUBSCRIPTION_ID, trialSub.guid
+                                )
+                                if (MmkvManager.getSelectServer().isNullOrBlank()) {
+                                    MmkvManager.decodeServerList(trialSub.guid)
+                                        .firstOrNull()
+                                        ?.let { MmkvManager.setSelectServer(it) }
+                                }
+                            }
                             withContext(Dispatchers.Main) {
                                 mainViewModel.onAction(MainAction.RefreshGroups)
                                 trialWelcomeClaimUrl =

@@ -1,0 +1,2 @@
+c4783f9d2d26eeaa91c6b068b7bf0f6d09a868500dd6a5bf012e0587fe192c45  lulaoshi_0.3.8_arm64-v8a.apk
+81077921c3c2e122786b5fa54aa0df6ae8bbed3f915fdddc660917ffc6162b01  lulaoshi_0.3.8_universal.apk

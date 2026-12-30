@@ -98,7 +98,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                         modifier = Modifier.size(110.dp)
                     )
                     Text(
-                        text = stringResource(R.string.app_name),
+                        text = stringResource(R.string.brand_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
                         color = brandInk

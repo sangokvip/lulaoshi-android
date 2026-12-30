@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">露老师</string>
+    <string name="app_name" translatable="false">LusVPN</string>
     <string name="app_widget_name">开关</string>
     <string name="app_tile_name">开关</string>
     <string name="app_tile_first_use">初次使用此功能请先用 APP 添加配置</string>
@@ -571,6 +571,7 @@
     <string name="clipboard_import_confirm">导入</string>
     <string name="update_downloading">正在下载更新…</string>
     <string name="update_install_hint">如果系统询问，请允许本应用安装。</string>
+    <string name="brand_title">露老师粉丝专属VPN</string>
     <string name="brand_slogan">露老师宠你</string>
     <string name="empty_no_servers_title">还没有节点</string>
     <string name="empty_no_servers_hint">点右上角 + 导入订阅，选个节点就能连接啦。</string>

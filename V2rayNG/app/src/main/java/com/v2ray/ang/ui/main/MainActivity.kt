@@ -114,7 +114,7 @@ class MainActivity : HelperBaseComponentActivity() {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || trimmed.length > 20000) return
         val linkPattern = Regex(
-            "(?im)^\s*(vmess|vless|trojan|ss|ssr|socks|socks5|wireguard|wg|hysteria2|hy2|tuic)://\S+"
+            """(?im)^\s*(vmess|vless|trojan|ss|ssr|socks|socks5|wireguard|wg|hysteria2|hy2|tuic)://\S+"""
         )
         val isSubUrl = trimmed.lines().any { Utils.isValidSubUrl(it.trim()) }
         if (!linkPattern.containsMatchIn(trimmed) && !isSubUrl) return

@@ -1,0 +1,2 @@
+package: name='cc.lulaoshi.app' versionCode='4000011' versionName='0.3.8' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+application-label:'LusVPN'

@@ -1,0 +1,15 @@
+PASS welcome-shown
+PASS welcome-claim-button
+PASS no-empty-card-after-trial
+PASS trial-group-visible
+PASS trial-nodes-visible
+PASS new-group-tab
+PASS selected-test-node-in-card-and-row (count=2)
+PASS no-empty-card-after-import
+PASS trial-group-deleted
+PASS claim-button-in-settings
+PASS restore-button-in-settings
+PASS restore-success-toast
+PASS trial-group-back
+PASS no-empty-card-after-restore
+PASS nodes-after-restore

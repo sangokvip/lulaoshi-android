@@ -1,0 +1,3 @@
+      2 pref_claim50g_url
+      2 pref_device_trial_imported
+      5 https://go.lulaoshi.cc/sub/REDACTED

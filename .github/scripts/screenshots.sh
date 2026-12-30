@@ -73,7 +73,7 @@ PYEOF
 (cd /tmp && nohup python3 -m http.server 8765 >/tmp/subserver.log 2>&1 &)
 sleep 2
 SUBURL=$(python3 -c "import urllib.parse;print(urllib.parse.quote('http://10.0.2.2:8765/sub.txt', safe=''))")
-adb shell am start -a android.intent.action.VIEW -d "lulaoshi://install-sub?url=$SUBURL" cc.lulaoshi.app || true
+adb shell am start -a android.intent.action.VIEW -d "lulaoshi://install-sub?url=$SUBURL" -n cc.lulaoshi.app/com.v2ray.ang.ui.UrlSchemeActivity || true
 sleep 8
 dump_last
 tap_text "确定" || tap_text "导入" || tap_text "OK" || true
